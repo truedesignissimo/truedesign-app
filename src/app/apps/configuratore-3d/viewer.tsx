@@ -56,9 +56,16 @@ export default forwardRef<ViewerHandle,Props>(function Viewer({config,selection,
   function clear(){while(group.children.length)group.remove(group.children[0]);materials.splice(0).forEach(m=>m.dispose());}
   function view(name:'iso'|'front'|'top'){
    activeView=name;
-   const t=totals(latest.current.config);const width=Math.max(1.2,t.width);const target=new THREE.Vector3(width/2,Math.max(.35,t.height*.47),0);controls.target.copy(target);
-   const tangent=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));const horizontal=width/(2*tangent*Math.max(.5,camera.aspect));const vertical=(name==='top'?.6:Math.max(.65,t.height))/(2*tangent);const distance=Math.max(2.4,horizontal*1.24,vertical*1.3);
-   camera.position.copy(target).add(name==='front'?new THREE.Vector3(0,.01,distance):name==='top'?new THREE.Vector3(0,distance,.001):new THREE.Vector3(.55,.28,1).normalize().multiplyScalar(distance));controls.maxDistance=Math.max(30,distance*3);controls.update();render();
+   const t=totals(latest.current.config),width=Math.max(1.2,t.width),height=Math.max(.6,t.height);
+   const direction=(name==='front'?new THREE.Vector3(0,.001,1):name==='top'?new THREE.Vector3(0,1,.001):new THREE.Vector3(.55,.28,1)).normalize();
+   const right=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),direction).normalize(),up=new THREE.Vector3().crossVectors(direction,right).normalize();
+   const center=new THREE.Vector3(width/2,height/2,0),tangent=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+   // Fit all eight corners in camera space, reserving title and control space.
+   const top=1-2*112/el.clientHeight,bottom=-1+2*26/el.clientHeight,middle=(top+bottom)/2,half=(top-bottom)/2;
+   let distance=2.4;
+   for(const x of [0,width])for(const y of [0,height])for(const z of [-.24,.24]){const p=new THREE.Vector3(x,y,z).sub(center),depth=p.dot(direction),vertical=p.dot(up);distance=Math.max(distance,depth+Math.abs(p.dot(right))/(tangent*camera.aspect*.86),(vertical+top*tangent*depth)/(half*tangent),(-vertical-bottom*tangent*depth)/(half*tangent));}
+   distance*=1.04;const target=center.clone().addScaledVector(up,-middle*distance*tangent);controls.target.copy(target);
+   camera.position.copy(target).addScaledVector(direction,distance);camera.far=Math.max(150,distance*6);camera.updateProjectionMatrix();ao.ssaoMaterial.uniforms.cameraFar.value=camera.far;ao.minDistance=.003/camera.far;ao.maxDistance=.225/camera.far;controls.maxDistance=Math.max(30,distance*3);controls.update();render();
   }
   function update(){
    if(!library)return;clear();const c=latest.current.config;const selected=latest.current.selection;const rows=layout(c);
