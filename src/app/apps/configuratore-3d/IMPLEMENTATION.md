@@ -3,7 +3,7 @@
 Approved scope: twelve CAD variants, straight compositions with shared sides,
 global frame/side finishes and optional local door overrides, nineteen True
 swatches plus 215 digital RAL Classic entries, list prices excluding VAT,
-local persistence, undo/redo, dimensioned PDF and 3DM/GLB export.
+local persistence, undo/redo, dimensioned PDF and 3DM export.
 
 ## Updated user requirements
 
@@ -28,6 +28,9 @@ local persistence, undo/redo, dimensioned PDF and 3DM/GLB export.
   controls. The lens is fixed at 70 mm; the postprocessing output applies sRGB
   and neutral tone mapping once, preserving color management.
 - Rounded panels follow the reference's 24 px radius; footer is centered True Design.
+- Two direct header buttons: PDF and 3DM. No download menu, GLB or device-save label.
+- The app-owned HSV spectrum has Cancel and OK; only OK applies the nearest RAL.
+  Escape/outside click cancel, including within the quick-edit dialog.
 - RAL data: `ral-colors` 1.0.1, https://github.com/ieskudero/ral-colors (MIT,
   attribution in data/RAL-LICENSE.txt). Closest digital match uses CIELAB Delta E
   1976. True's supplied 19 swatches override matching entries consistently.
@@ -59,7 +62,7 @@ Publication uses selective commits because the checkout contains unrelated work.
   was verified with non-production placeholder URL/key, without contacting Supabase.
 - Browser QA: desktop 1440x1100 and mobile 390x844; pointer catalog insertion,
   2D reordering, quick editing from both views, local door override, duplication,
-  removal, tone-on-tone, custom RAL and real PDF/3DM/GLB downloads verified.
+  removal, tone-on-tone, custom RAL and real PDF/3DM downloads verified.
 - CAD reflection transforms reverse triangle winding; regression tests check
   positive signed volumes of the mirrored side meshes.
 - The 19 palette colors are sampled from the supplied image. Oak grain is a
@@ -74,9 +77,9 @@ Publication uses selective commits because the checkout contains unrelated work.
   up to 50 editing states; boundary finishes stay with composition positions
   when modules are reordered.
 - 3DM uses official McNeel rhino3dm 8.35, millimetres, Z-up, named individual
-  CAD meshes and object colors. It is not a NURBS/STEP production file. GLB uses
-  metres, Y-up, PBR colors. Both omit duplicate shared sides and preserve part IDs.
-  Reopening actual downloads confirmed 97 parts and matching 5345 mm / 5.345 m width.
+  CAD meshes and object colors. It is not a NURBS/STEP production file. Duplicate
+  shared sides are omitted; part IDs are preserved. Reopening a real download
+  confirmed 97 parts and 5345 mm width.
 - The app catalog was registered as public and active in the preceding release;
   publication checks must reverify the registry and assignments after deployment.
 - A separate temporary Next harness at `/tmp/linea-preview.LUfDRx` was used for

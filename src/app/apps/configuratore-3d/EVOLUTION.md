@@ -1,5 +1,17 @@
 # Linea — piano di completamento, 3 dicembre 2026
 
+## Aggiornamento richiesto dopo la prima pubblicazione
+
+- Download limitati a due pulsanti diretti PDF e 3DM; GLB rimosso.
+- Selettore cromatico dell'app con Annulla/OK; nessuna finestra colore nativa.
+- Nessuna scritta sul salvataggio sul dispositivo.
+- Drag catalogo → editor 2D verificato: inserimento in posizione 4 e aggiornamento
+  automatico della scena 3D e della larghezza complessiva.
+- Millepiedi: scaricati i sorgenti ufficiali; audit e catalogo preliminare in
+  `millepiedi/`. La preparazione distingue il sistema MP dai modelli MPL fissi.
+
+Le note seguenti descrivono il primo rilascio; le richieste sopra le aggiornano.
+
 Le richieste dell'utente sono il riferimento; immagini, schede e siti sono materiale di consultazione.
 
 ## 1. Composizione e selezione
