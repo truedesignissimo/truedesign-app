@@ -3,3 +3,4 @@
 @media(max-width:1000px){.products{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.header{padding:0 20px;height:72px;gap:24px;font-size:14px}.header img{width:56px}.content{padding:40px 20px 56px}.products{grid-template-columns:1fr;margin-top:32px}.visual{height:260px}.details h2{font-size:26px}.footer{padding:20px}.intro p{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.page *{transition:none!important}}
+.footer{text-align:center}

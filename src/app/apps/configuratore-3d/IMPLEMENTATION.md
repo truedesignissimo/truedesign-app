@@ -1,8 +1,9 @@
 # Configuratore 3D — Linea
 
 Approved scope: twelve CAD variants, straight compositions with shared sides,
-independent frame/door/boundary finishes, nineteen RAL swatches and oak doors,
-live indicative prices, local persistence, undo/redo and configuration PDF.
+global frame/side finishes and optional local door overrides, nineteen True
+swatches plus 215 digital RAL Classic entries, list prices excluding VAT,
+local persistence, undo/redo, dimensioned PDF and 3DM/GLB export.
 
 ## Updated user requirements
 
@@ -13,13 +14,25 @@ live indicative prices, local persistence, undo/redo and configuration PDF.
   authorizes the root app entry for all nested product routes.
 - The module catalog sits immediately below the 3D, in the same column.
   Its previews are static front elevation SVGs, all using RAL 6021; they are
-  not 3D thumbnails. Newly inserted modules start with this single finish.
-- Native drag/drop and touch pointer dragging insert catalog modules at the
+  not 3D thumbnails. Names are centered; depth is omitted from this rail.
+  New modules inherit the current global finishes. Copies preserve door overrides.
+- Mouse/touch pointer dragging inserts catalog modules at the
   scene drop location. Click and keyboard activation append a module.
-- "La tua composizione" is the final section after the workspace.
+- "La tua composizione" is the final section: colored elevations on a technical
+  grid, module widths/heights, overall dimensions, pointer/keyboard reordering,
+  insertion gaps, removal and undo. Click in 2D/3D opens quick editing.
 - No slogans. Prices in both the UI and PDF are list prices excluding VAT.
-- Studio render uses RoomEnvironment reflections, matte lacquer, a small
-  clearcoat layer, soft variance shadows and contact shadows.
+- Studio render uses neutral product tone mapping, neutral softbox/environment
+  lighting, matte micro-textured lacquer without clearcoat, irregular oak grain,
+  variance/contact shadows, screen-space ambient occlusion and slower orbit
+  controls. The lens is fixed at 70 mm; the postprocessing output applies sRGB
+  and neutral tone mapping once, preserving color management.
+- Rounded panels follow the reference's 24 px radius; footer is centered True Design.
+- RAL data: `ral-colors` 1.0.1, https://github.com/ieskudero/ral-colors (MIT,
+  attribution in data/RAL-LICENSE.txt). Closest digital match uses CIELAB Delta E
+  1976. True's supplied 19 swatches override matching entries consistently.
+- Tone-on-tone chooses a nearby shade with a visible lightness difference and
+  applies two colors to frames/doors and all sides in one undoable transaction.
 
 Implementation sequence:
 - [x] Extract cached render meshes from the supplied Rhino 7 file, preserving
@@ -32,7 +45,8 @@ Implementation sequence:
   local restore, undo/redo and PDF export using existing jsPDF.
 - [x] Typecheck/build, domain tests, desktop/mobile browser checks and PDF review.
 
-Files stay inside this app except package.json/package-lock.json (Three.js).
+Files stay inside this app except dependency manifests (Three.js, rhino3dm) and
+Next server external/tracing configuration for Rhino's server-only WASM engine.
 Catalog registration SQL is supplied alongside the app; do not change DB schema.
 Publication uses selective commits because the checkout contains unrelated work.
 
@@ -43,24 +57,28 @@ Publication uses selective commits because the checkout contains unrelated work.
 - `npm run build` requires the existing platform's Supabase public environment
   variables because another app initializes Supabase during prerender. Compilation
   was verified with non-production placeholder URL/key, without contacting Supabase.
-- Browser QA: desktop 1440x1080 and mobile 390x844, no horizontal page overflow;
-  wood doors, independently colored shared side, tall locker insertion/reordering,
-  camera presets, local restore and actual PDF download verified.
+- Browser QA: desktop 1440x1100 and mobile 390x844; pointer catalog insertion,
+  2D reordering, quick editing from both views, local door override, duplication,
+  removal, tone-on-tone, custom RAL and real PDF/3DM/GLB downloads verified.
 - CAD reflection transforms reverse triangle winding; regression tests check
   positive signed volumes of the mirrored side meshes.
 - The 19 palette colors are sampled from the supplied image. Oak grain is a
   procedural visual approximation. All other product geometry comes from Rhino.
-- Meshes are lazy-loaded through the authenticated app route; no raw CAD file is
-  exposed. For a changed mesh asset, increment the viewer's mesh URL version.
-- PDF uses the official logo, a perspective image, vector front elevation, and
-  paginated module/finish/price schedules. Its built-in Helvetica is used for
+- Meshes are lazy-loaded through the app route with the catalog's public access.
+  For a changed mesh asset, increment the viewer's mesh URL version.
+- PDF uses the official logo, a white technical axonometry of CAD panel bounds,
+  dimensioned colored elevations and plans (six modules per detail sheet), a
+  perspective image, and paginated module/finish/price schedules. Helvetica is used for
   dependable PDF export; the app itself uses the existing Suisse web fonts.
 - Demo configuration is browser-local, capped at 20 modules. Undo/redo stores
   up to 50 editing states; boundary finishes stay with composition positions
   when modules are reordered.
-- Catalog SQL: `dashboard-record.sql` registers the internal app without schema
-  changes. It has NOT been executed. No production publication or assignment
-  checks are claimed: Supabase environment credentials are absent in this checkout.
+- 3DM uses official McNeel rhino3dm 8.35, millimetres, Z-up, named individual
+  CAD meshes and object colors. It is not a NURBS/STEP production file. GLB uses
+  metres, Y-up, PBR colors. Both omit duplicate shared sides and preserve part IDs.
+  Reopening actual downloads confirmed 97 parts and matching 5345 mm / 5.345 m width.
+- The app catalog was registered as public and active in the preceding release;
+  publication checks must reverify the registry and assignments after deployment.
 - A separate temporary Next harness at `/tmp/linea-preview.LUfDRx` was used for
   local QA without weakening the platform middleware. It serves the app at
   `http://localhost:3001/apps/configuratore-3d` while its dev process runs.

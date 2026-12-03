@@ -26,6 +26,10 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  serverExternalPackages: ['rhino3dm'],
+  outputFileTracingIncludes: {
+    '/apps/configuratore-3d/export-3dm': ['./node_modules/rhino3dm/rhino3dm.wasm'],
+  },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },
