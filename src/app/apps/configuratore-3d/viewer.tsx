@@ -43,8 +43,11 @@ export default forwardRef<ViewerHandle,Props>(function Viewer({config,selection,
   const key=new THREE.DirectionalLight('#ffffff',1.8);key.position.set(-3,8,4);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=7;key.shadow.blurSamples=12;key.shadow.camera.left=-4;key.shadow.camera.right=4;key.shadow.camera.top=4;key.shadow.camera.bottom=-4;key.shadow.normalBias=.0015;key.shadow.bias=-.00004;scene.add(key);scene.add(key.target);
   RectAreaLightUniformsLib.init();const softbox=new THREE.RectAreaLight('#ffffff',1.8,4,3);softbox.position.set(-2,4,4);softbox.lookAt(0,.7,0);scene.add(softbox);
   const fill=new THREE.DirectionalLight('#ffffff',.2);fill.position.set(4,3,-4);scene.add(fill);
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.ShadowMaterial({opacity:.12}));floor.rotation.x=-Math.PI/2;floor.position.y=-.002;floor.receiveShadow=true;scene.add(floor);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.ShadowMaterial({opacity:.12}));floor.rotation.x=-Math.PI/2;floor.position.y=-.002;floor.receiveShadow=true;floor.userData.aoExclude=true;scene.add(floor);
   const group=new THREE.Group();scene.add(group);
+  // Transparent shadow catchers have no surface color: excluding them from the
+  // normal/depth pass avoids false AO bands across the empty studio background.
+  const renderAO=ao.render.bind(ao);ao.render=(...args:Parameters<typeof ao.render>)=>{const hidden:THREE.Object3D[]=[];scene.traverse(o=>{if(o.visible&&o.userData.aoExclude){hidden.push(o);o.visible=false;}});try{renderAO(...args);}finally{hidden.forEach(o=>{o.visible=true;});}};
   const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();let down={x:0,y:0};
   const onDown=(e:PointerEvent)=>{down={x:e.clientX,y:e.clientY};};
   const onUp=(e:PointerEvent)=>{if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(group.children,true).find(h=>h.object.userData.selection);if(hit)latest.current.onSelect(hit.object.userData.selection);};
@@ -71,7 +74,7 @@ export default forwardRef<ViewerHandle,Props>(function Viewer({config,selection,
    if(!library)return;clear();const c=latest.current.config;const selected=latest.current.selection;const rows=layout(c);
    const width=totals(c).width;key.position.set(width/2-3,8,4);key.target.position.set(width/2,0,0);softbox.position.set(width/2-2,4,4);softbox.lookAt(width/2,.7,0);const extent=Math.max(3,width*.7);key.shadow.camera.left=-extent;key.shadow.camera.right=extent;key.shadow.camera.updateProjectionMatrix();
    rows.forEach((row,index)=>{
-    const contactGeometry=new THREE.PlaneGeometry(row.product.width+.3,.95);const contactMaterial=new THREE.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false});const contact=new THREE.Mesh(contactGeometry,contactMaterial);contact.rotation.x=-Math.PI/2;contact.position.set(row.x+row.product.width/2,-.001,0);group.add(contact);transient.push(contactGeometry);materials.push(contactMaterial);
+    const contactGeometry=new THREE.PlaneGeometry(row.product.width+.3,.95);const contactMaterial=new THREE.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false});const contact=new THREE.Mesh(contactGeometry,contactMaterial);contact.rotation.x=-Math.PI/2;contact.position.set(row.x+row.product.width/2,-.001,0);contact.userData.aoExclude=true;group.add(contact);transient.push(contactGeometry);materials.push(contactMaterial);
     for(const data of library![row.module.code]){
      const side=data.role==='left'||data.role==='right';const boundary=data.role==='left'?index:index+1;
      if(!sideVisible(c,index,data.role))continue;
