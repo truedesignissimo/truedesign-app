@@ -61,5 +61,14 @@ export function supportPlacements(pieces: Piece[]): SupportLayout {
       break;
     }
   }
+  // At free ends, central modules also require the angled terminal support.
+  for(let i=0;i<endpoints.length;i++){
+    const e=endpoints[i];
+    if(occupied.has(i)||!['2C00','3C00'].includes(e.piece.code))continue;
+    (hidden[e.piece.id] ??= []).push(...e.indices);
+    const rotation=e.port.angle;
+    const [dx,dz]=transform([.6,.00089],{x:0,z:0,rotation});
+    shared.push({jointId:`terminal-${e.piece.id}-${e.port.index}`,pieceId:e.piece.id,code:'2000',meshIndices:[5,6],x:e.port.x-dx,z:e.port.z-dz,rotation});
+  }
   return { hidden, shared };
 }

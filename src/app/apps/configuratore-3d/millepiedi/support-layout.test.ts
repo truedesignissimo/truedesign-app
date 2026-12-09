@@ -34,7 +34,8 @@ describe('Millepiedi shared CAD supports',()=>{
     expect(hidden.a).toEqual([0,1]);
     expect([...hidden.b].sort()).toEqual([0,1,5,6]);
     expect(hidden.c).toEqual([0,1]);
-    expect(supportPlacements(row.slice(1)).hidden.b).toEqual([5,6]);
+    expect([...supportPlacements(row.slice(1)).hidden.b].sort()).toEqual([0,1,5,6]);
+    expect(supportPlacements(row.slice(1)).shared.filter(s=>s.jointId.startsWith('terminal-'))).toHaveLength(1);
   });
 
   it.each([
@@ -61,6 +62,7 @@ describe('Millepiedi shared CAD supports',()=>{
   });
   it('ignores a nearby unjoined support and independently placed tables',()=>{
     const pieces=[piece('a','2C00'),piece('b','2C00',1.2,.03),piece('t','TR00',.6)];
-    expect(supportPlacements(pieces)).toEqual({hidden:{},shared:[]});
+    expect(supportPlacements(pieces).shared.every(s=>s.jointId.startsWith('terminal-'))).toBe(true);
+    expect(supportPlacements(pieces).shared).toHaveLength(4);
   });
 });

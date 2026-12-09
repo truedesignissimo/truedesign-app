@@ -5,3 +5,8 @@
 @media(prefers-reduced-motion:reduce){.page *{transition:none!important;scroll-behavior:auto!important}}
 .plan .planPiece:focus,.plan .planPiece:focus-visible{outline:none}.plan .planPiece:focus-visible>path{stroke:#344e29;stroke-width:3px;vector-effect:non-scaling-stroke}
 .selection select,.dialog select{font:inherit;color:inherit;background:#f8faf2;border:1px solid #cbd0c2;border-radius:20px;min-height:44px;padding:8px 14px}.selection label{display:flex;align-items:center;gap:8px}.selection select:focus-visible,.dialog select:focus-visible{outline:2px solid #65794b;outline-offset:3px}
+
+@media(min-width:1000px){.content{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}.stage{grid-column:1;grid-row:1;height:auto;min-height:600px}.composition{grid-column:2;grid-row:1;min-width:0}.catalog{grid-column:1 / -1;grid-row:2}.plan{height:410px}.selection>div{margin-left:0}.measure{top:105px;left:32px;right:auto;width:max-content}}
+.mini{position:absolute;z-index:5;left:50%;bottom:88px;transform:translateX(-50%);display:flex;gap:2px;background:#fafaf7;border:1px solid #d5dacb;border-radius:24px;padding:3px;box-shadow:0 3px 14px #00000012}.page .mini button{min-width:40px;min-height:40px;padding:4px;border:0;font-size:19px}.page .mini button:hover{background:#e8ecdf}
+
+@media(min-width:1000px){.measure{top:128px}}
