@@ -7,6 +7,7 @@ import {meshGeometry,type MeshLibrary,type MeshData} from '../render-assets';
 import {PRODUCT} from './catalog';
 import {worldPose,type Piece} from './domain';
 import styles from './millepiedi.module.css';
+import {geometryBounds} from './scene-bounds';
 export type ViewerHandle={fit:()=>void;top:()=>void};
 type Props={pieces:Piece[];selected:string|null;onSelect:(id:string)=>void};
 // Clip original upholstery against the occupied 60 cm bays; the wood and
@@ -39,7 +40,7 @@ export default forwardRef<ViewerHandle,Props>(function Viewer({pieces,selected,o
   function materialFor(role:string){let material=surfaceMaterials.get(role);if(!material){const soft=role==='seat'||role==='back',metal=role==='metal';material=new THREE.MeshStandardMaterial({color:soft?'#b8b9ac':metal?'#555c50':'#c3beaf',roughness:soft?.98:metal?.75:.86,metalness:metal?.35:0,side:THREE.DoubleSide});surfaceMaterials.set(role,material);}return material;}
   function clear(){group.clear();transient.splice(0).forEach(g=>g.dispose());materials.splice(0).forEach(m=>m.dispose());}
   function fit(top=false){
-   const box=new THREE.Box3().setFromObject(group);if(box.isEmpty())box.set(new THREE.Vector3(-1,0,-.5),new THREE.Vector3(1,.8,.5));
+   const box=geometryBounds(group);if(box.isEmpty())box.set(new THREE.Vector3(-1,0,-.5),new THREE.Vector3(1,.8,.5));
    const center=box.getCenter(new THREE.Vector3()),direction=(top?new THREE.Vector3(0,1,.001):new THREE.Vector3(1,.65,1.4)).normalize(),right=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),direction).normalize(),up=new THREE.Vector3().crossVectors(direction,right).normalize(),tan=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
    const topSpace=Math.max(.15,1-2*106/el.clientHeight),bottom=-1+2*62/el.clientHeight,middle=(topSpace+bottom)/2,half=(topSpace-bottom)/2;let distance=2;
    for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){const p=new THREE.Vector3(x,y,z).sub(center),depth=p.dot(direction),vertical=p.dot(up);distance=Math.max(distance,depth+Math.abs(p.dot(right))/(tan*camera.aspect*.85),(vertical+topSpace*tan*depth)/(half*tan),(-vertical-bottom*tan*depth)/(half*tan));}
@@ -53,7 +54,7 @@ export default forwardRef<ViewerHandle,Props>(function Viewer({pieces,selected,o
     }
     if(c.selected===p.id){const box=new THREE.Box3().setFromObject(root).expandByScalar(.012),outline=new THREE.Box3Helper(box,new THREE.Color('#506b3b'));group.add(outline);transient.push(outline.geometry);materials.push(outline.material as THREE.Material);}
    }
-   const box=new THREE.Box3().setFromObject(group),center=box.isEmpty()?new THREE.Vector3():box.getCenter(new THREE.Vector3()),size=box.isEmpty()?new THREE.Vector3(3,1,3):box.getSize(new THREE.Vector3());key.target.position.copy(center);key.position.set(center.x-3,7,center.z+5);const extent=Math.max(3,size.x,size.z);Object.assign(key.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent});key.shadow.camera.updateProjectionMatrix();
+   const box=geometryBounds(group),center=box.isEmpty()?new THREE.Vector3():box.getCenter(new THREE.Vector3()),size=box.isEmpty()?new THREE.Vector3(3,1,3):box.getSize(new THREE.Vector3());key.target.position.copy(center);key.position.set(center.x-3,7,center.z+5);const extent=Math.max(3,size.x,size.z);Object.assign(key.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent});key.shadow.camera.updateProjectionMatrix();
    if(c.pieces.length!==lastCount){lastCount=c.pieces.length;fit();}
   }
   const resize=()=>{const {width,height}=el.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height);camera.aspect=width/height;camera.setFocalLength(70);camera.updateProjectionMatrix();fit();};const observer=new ResizeObserver(resize);observer.observe(el);

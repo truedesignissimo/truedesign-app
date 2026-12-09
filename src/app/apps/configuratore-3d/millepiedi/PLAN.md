@@ -19,7 +19,7 @@ pulsanti disabilitati: le esportazioni non fanno parte di questa fase.
 - [x] Viewer Three.js con camera 70 mm e controlli lenti, selezione evidente,
   materiali neutri per ruolo. Catalogo compatto sotto al viewer; editor SVG
   in pianta quotato, drag dal catalogo e movimento dei pezzi esistenti.
-- [ ] Registrare Millepiedi nell'elenco prodotti solo con editor funzionante;
+- [x] Registrare Millepiedi nell'elenco prodotti solo con editor funzionante;
   verificare desktop, mobile, tastiera, build e test. Pubblicare con lo script
   selettivo del repository e verificare accesso pubblico e deploy.
 
@@ -30,3 +30,12 @@ File: `prepare-cad.py`, `data/*.json`, `catalog.ts`, `domain.ts`,
 Le combinazioni strutturali non documentate non vengono presentate come
 validate per la produzione. I codici senza geometria certa restano esclusi
 dal catalogo utilizzabile e vengono elencati nel resoconto di copertura CAD.
+
+## Verifiche del 9 dicembre 2026
+
+Build di produzione riuscita; controlli del repository e typecheck passati.
+Desktop e mobile: drag dal catalogo alla pianta, spostamento, annullamento,
+modifica rapida, chiusura Escape, ripristino locale e inserto centrale verificati.
+Prima release online: pagina, hub e mesh rispondono 200 senza login; catalogo
+pubblico, attivo e assegnabile. Aggiunto un test per escludere gli helper di
+selezione dal calcolo dell'inquadratura 3D.
