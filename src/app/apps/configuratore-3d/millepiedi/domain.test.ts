@@ -2,6 +2,13 @@ import {describe,it,expect} from 'vitest';
 import {initialPieces,bounds,changeSlot,readSaved,addPiece,movePiece,removePiece,duplicatePiece,worldPose,ports,footprint,intersects,rotatePiece,type Piece} from './domain';
 const seat=(id:string,code='2L00',x=0,z=0,rotation=0):Piece=>({id,code,x,z,rotation});
 describe('Millepiedi: composizione strutturale',()=>{
+ it('orienta automaticamente due terminali accostati nello stesso verso',()=>{
+  const a=seat('a'),b=seat('b','2L00',2,0,0);
+  const r=movePiece([a,b],'b',{x:1.24,z:.02,rotation:0});
+  expect(r.error).toBeUndefined();expect(r.snapped).toBe(true);
+  expect(r.pieces[1].rotation).toBe(180);
+  expect(ports(r.pieces[0])[0].x).toBeCloseTo(ports(r.pieces[1])[0].x,5);
+ });
  it('permette di staccare un elemento con un passo da tastiera',()=>{
   const p=[seat('a'),seat('b','2L00',1.2,0,180)];
   const r=movePiece(p,'b',{x:1.3,z:0,rotation:180},{snap:false});

@@ -122,6 +122,17 @@ export function movePiece(pieces:Piece[],id:string,pose:Pose,options:{snap?:bool
   const occupied=others.some(p=>p.id!==other.id&&ports(p).some(port=>Math.hypot(port.x-b.x,port.z-b.z)<.025));
   if(!occupied)targets.push({piece:{...candidate,x:candidate.x+b.x-a.x,z:candidate.z+b.z-a.z},distance});
  }
+ // A terminal placed next to another terminal faces the opposite direction.
+ // Detect proximity using its rotated connector, not its original far end.
+ if(options.snap!==false)for(const turn of [180,90,270]){
+  const rotated={...candidate,rotation:(candidate.rotation+turn)%360};
+  for(const a of ports(rotated))for(const other of others)for(const b of ports(other)){
+   if(!opposite(a,b))continue;
+   const distance=Math.hypot(a.x-b.x,a.z-b.z);if(distance>=.19)continue;
+   const occupied=others.some(p=>p.id!==other.id&&ports(p).some(port=>Math.hypot(port.x-b.x,port.z-b.z)<.025));
+   if(!occupied)targets.push({piece:{...rotated,x:rotated.x+b.x-a.x,z:rotated.z+b.z-a.z},distance:distance+.01});
+  }
+ }
  function updated(piece:Piece){return pieces.map(p=>p.id===id?piece:p);}
  for(const target of targets.sort((a,b)=>a.distance-b.distance)){
   const next=updated(target.piece);
