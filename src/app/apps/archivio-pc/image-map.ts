@@ -2,6 +2,7 @@ import type { StaticImageData } from "next/image";
 import dell5450 from "./assets/img/dell_5450.jpg";
 import dellVostro3500 from "./assets/img/dell_vostro3500.jpg";
 import hp250 from "./assets/img/hp_250.jpg";
+import hp200g2i from "./assets/img/hp_200_g2i.jpg";
 import hp630g10 from "./assets/img/hp_630g10.jpg";
 import hp630g9 from "./assets/img/hp_630g9.jpg";
 import hpMini260 from "./assets/img/hp_mini260.jpg";
@@ -28,6 +29,7 @@ export const pcImages: Record<string, StaticImageData> = {
   "dell_5450.jpg": dell5450,
   "dell_vostro3500.jpg": dellVostro3500,
   "hp_250.jpg": hp250,
+  "hp_200_g2i.jpg": hp200g2i,
   "hp_630g10.jpg": hp630g10,
   "hp_630g9.jpg": hp630g9,
   "hp_mini260.jpg": hpMini260,
