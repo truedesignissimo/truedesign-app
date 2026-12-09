@@ -1,5 +1,6 @@
 import {PRODUCT,isAttachment,type Product} from './catalog';
 import outlines from './data/footprints.json';
+import {examples} from './examples';
 export type Point=[number,number];
 export type Pose={x:number;z:number;rotation:number};
 export type Piece=Pose&{id:string;code:string;hostId?:string;side?:1|-1;slot?:number};
@@ -200,7 +201,7 @@ export function changeSlot(pieces:Piece[],id:string,slot:number):Result{
 }
 export function rotatePiece(pieces:Piece[],id:string,direction:1|-1=1):Result{const p=pieces.find(p=>p.id===id);if(!p)return {pieces,error:'Elemento non trovato.'};if(p.hostId){if(PRODUCT[p.code].kind==='insert')return {pieces,error:'Il tavolino centrale segue il posto selezionato.'};const side=p.side===-1?1:-1;if(pieces.some(a=>a.id!==id&&a.hostId===p.hostId&&PRODUCT[a.code].kind===PRODUCT[p.code].kind&&(a.side??1)===side))return {pieces,error:'Questo lato è già occupato.'};const next=pieces.map(a=>a.id===id?{...a,side:side as 1|-1}:a);if(collision(next,id))return {pieces,error:'Lo spazio su questo lato è occupato.'};return {pieces:next};}return movePiece(pieces,id,{...p,rotation:p.rotation+90*direction},{snap:false});}
 export function bounds(pieces:Piece[]){const points=pieces.flatMap(p=>footprint(p,pieces));if(!points.length)return {minX:-1,maxX:1,minZ:-1,maxZ:1,width:2,depth:2,height:0};const minX=Math.min(...points.map(p=>p[0])),maxX=Math.max(...points.map(p=>p[0])),minZ=Math.min(...points.map(p=>p[1])),maxZ=Math.max(...points.map(p=>p[1]));return {minX,maxX,minZ,maxZ,width:maxX-minX,depth:maxZ-minZ,height:Math.max(...pieces.map(p=>CAD_OUTLINES[p.code].yMax))};}
-export function initialPieces():Piece[]{return [{id:'first',code:'2L00',x:-.6,z:0,rotation:0},{id:'second',code:'2L00',x:.6,z:0,rotation:180},{id:'back',code:'220W',x:0,z:0,rotation:0,hostId:'first',side:1}];}
+export function initialPieces():Piece[]{return examples[0].pieces.map(p=>({...p}));}
 export function readSaved(value:unknown):Piece[]|null{
  if(!Array.isArray(value)||value.length>60)return null;
  const ids=new Set<string>();
