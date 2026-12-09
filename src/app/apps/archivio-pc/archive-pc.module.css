@@ -187,7 +187,7 @@
 .cardOpen:focus-visible { outline-offset: -4px; }
 .powerBadge { position: absolute; z-index: 2; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 8px; min-height: 30px; border: 0; border-radius: 0; padding: 5px 9px; color: #fff; background: var(--graphite); font-size: 10px; line-height: 1; cursor: help; }
 .powerBadge strong { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.profileLabel { margin-left: 2px; border-left: 1px solid rgba(255, 255, 255, 0.42); padding-left: 10px; color: var(--ice); font-size: 9px; font-weight: 500; white-space: nowrap; }
+.powerBadge svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 .selectButton {
   position: absolute;
@@ -245,6 +245,8 @@
 .cpuToneSteel, .cpuToneIce, .cpuToneNavy { color: #24282f; background: transparent; }
 .cpuToneGraphite { background: #24282f; }
 .cpuToneGraphite .cpuLogo { filter: brightness(0) invert(1); }
+.cpuApple { color: #24282f; background: #fff; }
+.cpuApple .cpuLogo { filter: brightness(0); }
 .ramSpec dd { font-size: 18px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.1; }
 .ramValue { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 5px; }
 .ramSpeed { color: var(--muted); font-size: 0.72em; font-weight: 400; letter-spacing: 0; }

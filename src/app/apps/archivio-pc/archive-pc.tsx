@@ -45,12 +45,16 @@ const DETAIL_FIELDS: Array<[keyof PcRecord, string]> = [
   ["note", "Note"],
 ];
 
+function displayModel(pc: PcRecord) {
+  return pc.id === 31 ? pc.modello.replace(/\s+Notebook PC$/i, "") : pc.modello;
+}
+
 export function PerformanceSummary({ assessment }: { assessment: PerformanceAssessment }) {
   const tooltip = `${assessment.band} · Profilo ${assessment.profile} · Attendibilità ${assessment.confidence.toLocaleLowerCase("it")}${assessment.provisional ? " · voto provvisorio" : ""}`;
   return (
     <span className={styles.powerBadge} tabIndex={0} title={tooltip} aria-label={`Potenza ${assessment.score ?? "non disponibile"} su 100 · ${tooltip}`}>
-      Potenza <strong>{assessment.score ?? "—"}</strong>
-      <span className={styles.profileLabel}>Profilo {assessment.profile}</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0M12 14l4-4M7 17h.01M17 17h.01" /></svg>
+      <strong>{assessment.score ?? "—"}</strong>
     </span>
   );
 }
@@ -150,7 +154,7 @@ async function downloadPcPdf(pc: PcRecord, assessment: PerformanceAssessment) {
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(11);
   pdf.setTextColor(96, 104, 114);
-  pdf.text(`${pc.area || "Area da assegnare"} · ${pc.marca} ${pc.modello}`, margin, y);
+  pdf.text(`${pc.area || "Area da assegnare"} · ${pc.marca} ${displayModel(pc)}`, margin, y);
   y += 14;
   pdf.setDrawColor(36, 40, 47);
   pdf.line(margin, y, 210 - margin, y);
@@ -269,9 +273,9 @@ function PcVisual({ pc, priority = false }: { pc: PcRecord; priority?: boolean }
   const image = pcImages[pc.foto];
   if (!image) {
     return (
-      <div className={styles.imageFallback} aria-label={`Immagine non disponibile per ${pc.modello}`}>
+      <div className={styles.imageFallback} aria-label={`Immagine non disponibile per ${displayModel(pc)}`}>
         <span>{pc.marca}</span>
-        <strong>{pc.modello}</strong>
+        <strong>{displayModel(pc)}</strong>
       </div>
     );
   }
@@ -279,7 +283,7 @@ function PcVisual({ pc, priority = false }: { pc: PcRecord; priority?: boolean }
   return (
     <Image
       src={image}
-      alt={`${pc.marca} ${pc.modello}`}
+      alt={`${pc.marca} ${displayModel(pc)}`}
       className={styles.deviceImage}
       sizes="180px"
       priority={priority}
@@ -315,7 +319,7 @@ export function PcDetail({ pc, assessment, onClose, onEdit }: {
       <div className={styles.dialogContent}>
         <p className={styles.eyebrow}>{pc.area || "Area da assegnare"}</p>
         <h2 id="pc-detail-title">{pc.assegnatario}</h2>
-        <p className={styles.dialogModel}>{pc.marca} · {pc.modello}</p>
+        <p className={styles.dialogModel}>{pc.marca} · {displayModel(pc)}</p>
         <PerformanceDetail assessment={assessment} />
         <dl className={styles.detailList}>
           {DETAIL_FIELDS.map(([key, label]) => {
@@ -463,9 +467,9 @@ export function ArchivioPc({ pcs, versions }: { pcs: PcRecord[]; versions?: Reco
                       <button type="button" className={styles.cardOpen} onClick={() => setActivePc(pc)}>
                         <div className={styles.imageWrap}><PcVisual pc={pc} priority={groupIndex === 0 && index < 4} /></div>
                         <div className={styles.cardBody}>
-                          <span className={styles.deviceType}>{pc.tipologia}</span>
+                          <span className={styles.deviceType}>{pc.tipologia} · {assessments.get(pc.id)!.profile}</span>
                           <h3>{pc.assegnatario}</h3>
-                          <p className={styles.model}>{pc.marca} · {pc.modello}</p>
+                          <p className={styles.model}>{pc.marca} · {displayModel(pc)}</p>
                           <PurchaseMeta pc={pc} />
                           <HardwareSpecs pc={pc} />
                           <span className={styles.detailsLink}>Consulta scheda <span aria-hidden="true">↗</span></span>
@@ -527,7 +531,7 @@ export function ArchivioPc({ pcs, versions }: { pcs: PcRecord[]; versions?: Reco
         {selectedPcs.map((pc) => (
           <article key={pc.id}>
             <h2>{pc.assegnatario}</h2>
-            <p>{pc.area} · {pc.marca} {pc.modello}</p>
+            <p>{pc.area} · {pc.marca} {displayModel(pc)}</p>
             <dl>
               {DETAIL_FIELDS.map(([key, label]) => pc[key] ? <div key={key}><dt>{label}</dt><dd>{pc[key]}</dd></div> : null)}
             </dl>

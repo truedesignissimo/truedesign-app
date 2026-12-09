@@ -49,6 +49,7 @@ describe("Marchi dei processori", () => {
   it("affianca al marchio Apple la famiglia del chip", () => {
     const html = renderToStaticMarkup(<CpuBrand processor="Apple M4 Max" />);
     expect(html).toContain('aria-label="Apple M4"');
+    expect(html).toContain('cpuApple');
     expect(html).toContain(">M4<");
   });
 

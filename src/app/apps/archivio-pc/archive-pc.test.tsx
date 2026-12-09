@@ -30,15 +30,16 @@ vi.mock("next/image", () => ({
 }));
 
 describe("Valutazione prestazionale nell'interfaccia", () => {
-  it("mostra Potenza, voto e profilo assegnato, lasciando attendibilità e provvisorietà nel tooltip accessibile", () => {
+  it("mostra icona e voto, lasciando i dettagli nel tooltip accessibile", () => {
     const assessment = assessPerformance(gaia);
     const html = renderToStaticMarkup(<PerformanceSummary assessment={assessment} />);
-    expect(html).toContain(`Potenza <strong>${assessment.score}</strong>`);
+    expect(html).toContain(`<strong>${assessment.score}</strong>`);
+    expect(html).toContain("<svg");
     expect(html).toContain("tabindex=\"0\"");
     expect(html).toContain("title=\"");
     expect(html).toContain("aria-label=\"");
     const text = html.replace(/<[^>]*>/g, "");
-    expect(text).toBe(`Potenza ${assessment.score}Profilo ${assessment.profile}`);
+    expect(text).toBe(`${assessment.score}`);
     for (const value of [assessment.band, "Attendibilità", assessment.confidence.toLowerCase(), "voto provvisorio"]) expect(html).toContain(value);
     expect(text).not.toMatch(/Attendibilità|provvisorio/);
   });
@@ -91,7 +92,7 @@ describe("Valutazione prestazionale nell'interfaccia", () => {
   it("distingue un voto non valutabile da un voto zero", () => {
     const assessment = assessPerformance({ ...gaia, processore: "", gpu: "", ram: "", archiviazione: "" });
     const html = renderToStaticMarkup(<PerformanceSummary assessment={assessment} />);
-    expect(html.replace(/<[^>]*>/g, "")).toBe("Potenza —Profilo Ufficio");
+    expect(html.replace(/<[^>]*>/g, "")).toBe("—");
     expect(html).toContain("Non valutabile");
     expect(html).not.toContain(">0<");
   });
@@ -208,7 +209,7 @@ describe("Card per reparto", () => {
     expect(card).toContain(pc.gpu);
     expect(card).toContain(">Schermo</dt>");
     expect(card).toContain(pc.schermo.replaceAll('"', "&quot;"));
-    expect(card.replace(/<[^>]*>/g, "")).toContain(`Profilo ${pc.profilo}`);
+    expect(card.replace(/<[^>]*>/g, "")).toContain(`${pc.tipologia} · ${pc.profilo}`);
     expect(card.replace(/<[^>]*>/g, "")).not.toMatch(/Attendibilità|provvisorio/);
   });
 
@@ -232,4 +233,12 @@ describe("Card per reparto", () => {
     expect(detailHtml).toContain("Venditore");
     expect(css).toMatch(/\.purchaseMeta\s*\{[\s\S]*?font-size:\s*10px/);
   });
+});
+
+it("affianca il profilo alla tipologia e semplifica il modello del PC di Alessandro Maniero", () => {
+  const pc: PcRecord = { ...gaia, id: 31, assegnatario: "Alessandro Maniero — PC", tipologia: "Notebook", profilo: "Ufficio", marca: "HP", modello: "HP ProBook 450 15.6 inch G10 Notebook PC" };
+  const html = renderToStaticMarkup(<ArchivioPc pcs={[pc]} />);
+  expect(html).toContain("Notebook · Ufficio");
+  expect(html).toContain("HP ProBook 450 15.6 inch G10</p>");
+  expect(html).not.toContain("Profilo Ufficio</span>");
 });

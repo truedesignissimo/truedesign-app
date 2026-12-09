@@ -91,7 +91,7 @@ export function CpuBrand({ processor }: { processor: string }) {
 
   return (
     <span
-      className={`${styles.cpuBrand} ${styles[`cpuTone${brand.tone[0].toUpperCase()}${brand.tone.slice(1)}`]}`}
+      className={`${styles.cpuBrand} ${styles[`cpuTone${brand.tone[0].toUpperCase()}${brand.tone.slice(1)}`]} ${brand.kind === "apple" ? styles.cpuApple : ""}`}
       role="img"
       aria-label={brand.label}
     >
