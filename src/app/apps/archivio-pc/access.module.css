@@ -1,0 +1,12 @@
+.main { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: #f1f2f3; color: #24292e; font-family: 'Suisse Intl', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; }
+.panel { width: min(100%, 400px); padding: 40px; background: white; border: 1px solid #d5d9dc; }
+.panel h1 { font-size: 32px; letter-spacing: -.03em; margin: 0 0 32px; }
+.panel form { display: grid; gap: 12px; }
+.panel label { font-size: 15px; font-weight: 600; }
+.panel input, .panel button { min-height: 48px; font: inherit; }
+.panel input { width: 100%; padding: 10px 12px; border: 1px solid #838c95; border-radius: 0; }
+.panel button { background: #293d51; color: white; border: 0; padding: 12px; cursor: pointer; font-weight: 600; }
+.panel button:hover { background: #1b2b3a; }
+.panel button:disabled { opacity: .6; cursor: wait; }
+.panel :focus-visible { outline: 3px solid #5384ae; outline-offset: 3px; }
+.panel p { margin: 0; color: #9c2e2e; font-size: 14px; }

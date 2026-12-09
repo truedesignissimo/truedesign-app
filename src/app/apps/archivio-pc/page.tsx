@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { getPcAdministrator, loadPcAssets } from "./data/pc-assets";
+import { hasArchiveAccess } from "./access-server";
+import { AccessForm } from "./access-form";
 import { ArchivioPc } from "./archive-pc";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ArchivioPcPage() {
+  if (!(await hasArchiveAccess())) return <AccessForm />;
   try {
     const canEdit = Boolean(await getPcAdministrator());
     const { pcs, versions } = await loadPcAssets(canEdit);

@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { archivePcAsset, createPcAsset, updatePcAsset } from "./actions";
 
 const mocks = vi.hoisted(() => ({
-  getUser: vi.fn(), profile: vi.fn(), write: vi.fn(),
+  access: vi.fn(), getUser: vi.fn(), profile: vi.fn(), write: vi.fn(),
   insert: vi.fn(), update: vi.fn(), filter: vi.fn(), revalidate: vi.fn(),
 }));
 vi.mock("@/lib/supabase-server", () => ({ createClient: () => ({ auth: { getUser: mocks.getUser } }) }));
@@ -13,6 +13,7 @@ vi.mock("@/lib/supabase-admin", () => ({
       : { insert: mocks.insert, update: mocks.update },
   }),
 }));
+vi.mock("./access-server", () => ({ hasArchiveAccess: mocks.access }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));
 
 const input = { assegnatario: "Flavia", tipologia: "Notebook", profilo: "Ufficio" };
@@ -20,6 +21,7 @@ const version = "2026-11-25T10:00:00.123456+00:00";
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.access.mockResolvedValue(true);
   mocks.getUser.mockResolvedValue({ data: { user: { id: "admin-id" } } });
   mocks.profile.mockResolvedValue({ data: { is_admin: true, approval_status: "approved" } });
   mocks.write.mockResolvedValue({ data: { id: 51 } });
@@ -60,4 +62,10 @@ it("segnala il conflitto senza confermare una scrittura inesistente", async () =
   mocks.write.mockResolvedValue({ data: null });
   expect(await updatePcAsset(51, version, input)).toMatchObject({ ok: false, error: expect.stringContaining("cambiata") });
   expect(mocks.revalidate).not.toHaveBeenCalled();
+});
+
+it("blocca le modifiche senza la password dell’archivio", async () => {
+  mocks.access.mockResolvedValue(false);
+  expect((await createPcAsset(input)).ok).toBe(false);
+  expect(mocks.insert).not.toHaveBeenCalled();
 });

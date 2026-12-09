@@ -4,12 +4,14 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { getPcAdministrator } from "./data/pc-assets";
 import { normalizePcInput, type EditorResult } from "./domain/editor";
+import { hasArchiveAccess } from "./access-server";
 import { pcImages } from "./image-map";
 
 type Operation = "create" | "update" | "archive";
 
 async function writePc(operation: Operation, input?: unknown, id?: number, version?: string): Promise<EditorResult> {
   try {
+    if (!(await hasArchiveAccess())) return { ok: false, error: "Accesso all’archivio richiesto." };
     const administrator = await getPcAdministrator();
     if (!administrator) return { ok: false, error: "Solo gli amministratori possono modificare l’archivio." };
     if (operation !== "create" && (!Number.isSafeInteger(id) || id! <= 0
