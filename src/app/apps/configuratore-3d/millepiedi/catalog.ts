@@ -1,8 +1,8 @@
 export type Kind='seat'|'back'|'insert'|'side-table'|'table';
 export type Product={code:string;name:string;kind:Kind;width:number;depth:number;height:number;shape?:'s-right'|'s-left'|'corner'|'circle';ports?:'right'|'both'|'corner';hostWidth?:number};
 export const CATALOG:Product[]=[
- {code:'2000',name:'Panca 2 posti',kind:'seat',width:1.2,depth:.6,height:.43},
- {code:'3000',name:'Panca 3 posti',kind:'seat',width:1.8,depth:.6,height:.43},
+ {code:'2000',name:'Panca 2 posti',kind:'seat',width:1.2,depth:.6,height:.43,ports:'both'},
+ {code:'3000',name:'Panca 3 posti',kind:'seat',width:1.8,depth:.6,height:.43,ports:'both'},
  {code:'2L00',name:'Terminale 2 posti',kind:'seat',width:1.2,depth:.6,height:.43,ports:'right'},
  {code:'3L00',name:'Terminale 3 posti',kind:'seat',width:1.8,depth:.6,height:.43,ports:'right'},
  {code:'2C00',name:'Centrale 2 posti',kind:'seat',width:1.2,depth:.6,height:.43,ports:'both'},

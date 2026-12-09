@@ -8,8 +8,10 @@ import {PRODUCT} from './catalog';
 import {worldPose,type Piece} from './domain';
 import styles from './millepiedi.module.css';
 import {geometryBounds} from './scene-bounds';
-export type ViewerHandle={fit:()=>void;top:()=>void};
-type Props={pieces:Piece[];selected:string|null;onSelect:(id:string)=>void};
+import {supportPlacements} from './support-layout';
+import {movePiece} from './domain';
+export type ViewerHandle={fit:()=>void;top:()=>void;point:(x:number,y:number)=>{x:number;z:number}|null};
+type Props={pieces:Piece[];selected:string|null;onSelect:(id:string)=>void;onPreview:(p:Piece[])=>void;onCommit:(p:Piece[])=>void;onMessage:(s:string)=>void};
 // Clip original upholstery against the occupied 60 cm bays; the wood and
 // supporting frame remain the authored CAD geometry underneath the insert.
 function upholstery(data:MeshData,width:number,slots:number[]){
@@ -21,10 +23,10 @@ function upholstery(data:MeshData,width:number,slots:number[]){
  for(let i=0;i<data.i.length;i+=3){const triangle=data.i.slice(i,i+3).map(n=>data.p.slice(n*3,n*3+3));for(const [lo,hi] of allowed){if(hi-lo<.001)continue;const polygon=cut(cut(triangle,lo,true),hi,false);for(let n=1;n<polygon.length-1;n++)positions.push(...polygon[0],...polygon[n],...polygon[n+1]);}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.computeVertexNormals();return g;
 }
-export default forwardRef<ViewerHandle,Props>(function Viewer({pieces,selected,onSelect},ref){
- const host=useRef<HTMLDivElement>(null),latest=useRef({pieces,selected,onSelect});latest.current={pieces,selected,onSelect};
- const api=useRef<{update:()=>void;fit:(top?:boolean)=>void}|null>(null);const [status,setStatus]=useState('Caricamento dei modelli Millepiedi…'),[failed,setFailed]=useState(false);
- useImperativeHandle(ref,()=>({fit:()=>api.current?.fit(),top:()=>api.current?.fit(true)}),[]);
+export default forwardRef<ViewerHandle,Props>(function Viewer({pieces,selected,onSelect,onPreview,onCommit,onMessage},ref){
+ const host=useRef<HTMLDivElement>(null),latest=useRef({pieces,selected,onSelect,onPreview,onCommit,onMessage});latest.current={pieces,selected,onSelect,onPreview,onCommit,onMessage};
+ const api=useRef<{update:()=>void;fit:(top?:boolean)=>void;point:(x:number,y:number)=>{x:number;z:number}|null}|null>(null);const [status,setStatus]=useState('Caricamento dei modelli Millepiedi…'),[failed,setFailed]=useState(false);
+ useImperativeHandle(ref,()=>({fit:()=>api.current?.fit(),top:()=>api.current?.fit(true),point:(x,y)=>api.current?.point(x,y)??null}),[]);
  useEffect(()=>{
   if(!host.current)return;const el=host.current;let renderer:THREE.WebGLRenderer;
   try{renderer=new THREE.WebGLRenderer({antialias:true});}catch{setStatus('La vista 3D richiede un browser con WebGL attivo.');setFailed(true);return;}
@@ -47,22 +49,29 @@ export default forwardRef<ViewerHandle,Props>(function Viewer({pieces,selected,o
    distance*=1.08;controls.target.copy(center.addScaledVector(up,-middle*distance*tan));camera.position.copy(controls.target).addScaledVector(direction,distance);camera.far=Math.max(100,distance*6);controls.maxDistance=Math.max(30,distance*3);camera.updateProjectionMatrix();controls.update();
   }
   function update(){if(!library)return;clear();const c=latest.current;
+   const supports=supportPlacements(c.pieces);
    for(const p of c.pieces){const pose=worldPose(p,c.pieces),root=new THREE.Group();root.position.set(pose.x,0,pose.z);root.rotation.y=-THREE.MathUtils.degToRad(pose.rotation);group.add(root);
     const slots=c.pieces.filter(a=>a.hostId===p.id&&PRODUCT[a.code].kind==='insert').map(a=>a.slot??0);
-    for(const data of library[p.code]??[]){let geometry:THREE.BufferGeometry;if(data.role==='seat'&&slots.length){let masks=cuts.get(data);if(!masks){masks=new Map();cuts.set(data,masks);}const mask=[...slots].sort((a,b)=>a-b).join(',');let clipped=masks.get(mask);if(!clipped){clipped=upholstery(data,PRODUCT[p.code].width,slots);masks.set(mask,clipped);}geometry=clipped;}else{let cached=cache.get(data);if(!cached){cached=meshGeometry(data);cache.set(data,cached);}geometry=cached;}
+    for(const [partIndex,data] of (library[p.code]??[]).entries()){if(supports.hidden[p.id]?.includes(partIndex))continue;let geometry:THREE.BufferGeometry;if(data.role==='seat'&&slots.length){let masks=cuts.get(data);if(!masks){masks=new Map();cuts.set(data,masks);}const mask=[...slots].sort((a,b)=>a-b).join(',');let clipped=masks.get(mask);if(!clipped){clipped=upholstery(data,PRODUCT[p.code].width,slots);masks.set(mask,clipped);}geometry=clipped;}else{let cached=cache.get(data);if(!cached){cached=meshGeometry(data);cache.set(data,cached);}geometry=cached;}
      const mesh=new THREE.Mesh(geometry,materialFor(data.role));mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.id=p.id;root.add(mesh);
     }
     if(c.selected===p.id){const box=new THREE.Box3().setFromObject(root).expandByScalar(.012),outline=new THREE.Box3Helper(box,new THREE.Color('#506b3b'));group.add(outline);transient.push(outline.geometry);materials.push(outline.material as THREE.Material);}
    }
+   for(const support of supports.shared){const root=new THREE.Group();root.position.set(support.x,0,support.z);root.rotation.y=-THREE.MathUtils.degToRad(support.rotation);group.add(root);for(const index of support.meshIndices){const data=library[support.code]?.[index];if(!data)continue;let geometry=cache.get(data);if(!geometry){geometry=meshGeometry(data);cache.set(data,geometry);}const mesh=new THREE.Mesh(geometry,materialFor(data.role));mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.id=support.pieceId;root.add(mesh);}}
    const box=geometryBounds(group),center=box.isEmpty()?new THREE.Vector3():box.getCenter(new THREE.Vector3()),size=box.isEmpty()?new THREE.Vector3(3,1,3):box.getSize(new THREE.Vector3());key.target.position.copy(center);key.position.set(center.x-3,7,center.z+5);const extent=Math.max(3,size.x,size.z);Object.assign(key.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent});key.shadow.camera.updateProjectionMatrix();
    if(c.pieces.length!==lastCount){lastCount=c.pieces.length;fit();}
   }
   const resize=()=>{const {width,height}=el.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height);camera.aspect=width/height;camera.setFocalLength(70);camera.updateProjectionMatrix();fit();};const observer=new ResizeObserver(resize);observer.observe(el);
-  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let down=[0,0];const onDown=(e:PointerEvent)=>{down=[e.clientX,e.clientY];};const onUp=(e:PointerEvent)=>{if(Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(group.children,true).find(h=>h.object.userData.id);if(hit)latest.current.onSelect(hit.object.userData.id);};
-  renderer.domElement.addEventListener('pointerdown',onDown);renderer.domElement.addEventListener('pointerup',onUp);api.current={update,fit};resize();
+  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);let drag:{id:string;start:THREE.Vector3;piece:Piece;pieces:Piece[];last:Piece[];x:number;y:number;moved:boolean}|null=null;let down=[0,0];
+  function world(x:number,y:number){const r=renderer.domElement.getBoundingClientRect();pointer.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);return raycaster.ray.intersectPlane(plane,new THREE.Vector3());}
+  const onDown=(e:PointerEvent)=>{down=[e.clientX,e.clientY];const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(group.children,true).find(h=>h.object.userData.id);if(!hit)return;const found=latest.current.pieces.find(p=>p.id===hit.object.userData.id);const piece=found?.hostId?latest.current.pieces.find(p=>p.id===found.hostId):found;const p=world(e.clientX,e.clientY);if(!piece||!p)return;controls.enabled=false;renderer.domElement.setPointerCapture(e.pointerId);drag={id:piece.id,start:p,piece,pieces:latest.current.pieces,last:latest.current.pieces,x:e.clientX,y:e.clientY,moved:false};e.stopImmediatePropagation();};
+  const onMove=(e:PointerEvent)=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5&&!drag.moved)return;drag.moved=true;const p=world(e.clientX,e.clientY);if(!p)return;const result=movePiece(drag.pieces,drag.id,{...drag.piece,x:drag.piece.x+p.x-drag.start.x,z:drag.piece.z+p.z-drag.start.z});if(!result.error){drag.last=result.pieces;latest.current.onPreview(result.pieces);}};
+  const onUp=(e:PointerEvent)=>{if(drag){const d=drag;drag=null;controls.enabled=true;if(d.moved){latest.current.onCommit(d.last);latest.current.onMessage('Posizione aggiornata.');}else latest.current.onSelect(d.id);return;}if(Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;};
+  const onCancel=()=>{if(drag){latest.current.onCommit(drag.pieces);drag=null;controls.enabled=true;}};
+  renderer.domElement.addEventListener('pointerdown',onDown,true);renderer.domElement.addEventListener('pointermove',onMove);renderer.domElement.addEventListener('pointerup',onUp);renderer.domElement.addEventListener('pointercancel',onCancel);api.current={update,fit,point:(x,y)=>{const p=world(x,y);return p?{x:p.x,z:p.z}:null;}};resize();
   const abort=new AbortController();fetch('/apps/configuratore-3d/millepiedi/meshes',{signal:abort.signal}).then(r=>{if(!r.ok)throw Error();return r.json();}).then((data:MeshLibrary)=>{if(disposed)return;library=data;update();fit();setStatus('');}).catch(e=>{if(e.name!=='AbortError'){setFailed(true);setStatus('Modelli non disponibili. Ricarica la pagina per riprovare.');}});
   function animate(){frame=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
-  return()=>{disposed=true;abort.abort();cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener('pointerdown',onDown);renderer.domElement.removeEventListener('pointerup',onUp);clear();cache.forEach(g=>g.dispose());cuts.forEach(masks=>masks.forEach(g=>g.dispose()));surfaceMaterials.forEach(m=>m.dispose());controls.dispose();environment.dispose();floor.geometry.dispose();(floor.material as THREE.Material).dispose();key.shadow.dispose();renderer.dispose();renderer.domElement.remove();api.current=null;};
+  return()=>{disposed=true;abort.abort();cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener('pointerdown',onDown,true);renderer.domElement.removeEventListener('pointermove',onMove);renderer.domElement.removeEventListener('pointerup',onUp);renderer.domElement.removeEventListener('pointercancel',onCancel);clear();cache.forEach(g=>g.dispose());cuts.forEach(masks=>masks.forEach(g=>g.dispose()));surfaceMaterials.forEach(m=>m.dispose());controls.dispose();environment.dispose();floor.geometry.dispose();(floor.material as THREE.Material).dispose();key.shadow.dispose();renderer.dispose();renderer.domElement.remove();api.current=null;};
  },[]);
  useEffect(()=>{api.current?.update();},[pieces,selected]);
  return <div className={styles.viewport}><div ref={host}/>{status&&<p className={styles.loading} role={failed?'alert':'status'}>{status}</p>}</div>;
