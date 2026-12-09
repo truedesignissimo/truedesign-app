@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {readSaved,initialPieces,removePiece} from './domain';
+import {readSaved,initialPieces,removePiece,ports} from './domain';
 import {examples,randomExample} from './examples';
 
 describe('composizioni di esempio',()=>{
@@ -25,5 +25,19 @@ describe('composizioni di esempio',()=>{
   expect(codes(3)).toEqual(expect.arrayContaining(['2L00','2C00','A000','3L00','220W','BB00','TLOR']));
   expect(codes(5).filter(c=>c==='A000')).toHaveLength(2);
   expect(codes(6).filter(c=>c==='A000')).toHaveLength(2);
+ });
+ it('negli esempi 5 e 6 dispone i due bracci della U paralleli e dallo stesso lato',()=>{
+  for(const number of [5,6]){
+   const pieces=examples.find(e=>e.number===number)!.pieces;
+   const a=pieces.find(p=>p.id==='corner-a')!,b=pieces.find(p=>p.id==='corner-b')!;
+   const first=pieces.find(p=>p.id==='b')!,second=pieces.find(p=>p.id==='c')!;
+   expect(first.x).toBeLessThan(a.x);
+   expect(second.x).toBeLessThan(b.x);
+   expect(first.rotation%180).toBe(second.rotation%180);
+   const base=pieces.filter(p=>!p.hostId);
+   for(const piece of base){
+    expect(ports(piece).some(port=>base.some(other=>other.id!==piece.id&&ports(other).some(target=>Math.hypot(port.x-target.x,port.z-target.z)<.003&&Math.abs(((port.angle-target.angle+540)%360)-180)>179))),`${number}: ${piece.id}`).toBe(true);
+   }
+  }
  });
 });

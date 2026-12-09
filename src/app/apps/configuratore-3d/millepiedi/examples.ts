@@ -21,12 +21,12 @@ export const examples:{number:number;pieces:Piece[]}[]=[
   part('back','220W','b'),part('table','TR02','a',1,0),part('end-table','TLOR','a',-1),
  ]},
  {number:5,pieces:[
-  seat('a','2L00',-2.739,.065),seat('b','3C00',-1.239,.065),seat('corner-a','A000',0,0),seat('corner-b','A000',.134,-.678,180),seat('c','2C00',1.073,-.743),seat('d','2L00',2.273,-.743,180),
-  part('back-a','220W','a'),part('back-b','220W','c'),part('arm-a','BB00','a',1),part('arm-b','BB00','d',1),part('table-a','TL3R','a',-1),part('table-b','TL3R','d',-1),
+  seat('a','2L00',-2.739,.065),seat('b','3C00',-1.239,.065),seat('corner-a','A000',0,0),seat('corner-b','A000',.002,-.678,270),seat('c','2C00',-.937,-.745),seat('d','2L00',-2.137,-.745),
+  part('back-a','220W','a'),part('back-b','220W','c',-1),part('arm-a','BB00','a',1),part('arm-b','BB00','d',1),part('table-a','TL3R','a',-1),part('table-b','TL3R','d',-1),
  ]},
  {number:6,pieces:[
-  seat('a','2L00',-2.739,.065),seat('b','3C00',-1.239,.065),seat('corner-a','A000',0,0),seat('middle','2C00',.067,-.939,90),seat('corner-b','A000',.134,-1.878,180),seat('c','2C00',1.073,-1.943),seat('d','2L00',2.273,-1.943,180),
-  part('back-a','220W','a'),part('back-b','220W','c'),part('arm-a','BB00','a',1),part('arm-b','BB00','d',1),part('table-a','TL3R','a',-1),part('table-b','TL3R','d',-1),
+  seat('a','2L00',-2.739,.065),seat('b','3C00',-1.239,.065),seat('corner-a','A000',0,0),seat('middle','2C00',.067,-.939,90),seat('corner-b','A000',.002,-1.878,270),seat('c','2C00',-.937,-1.945),seat('d','2L00',-2.137,-1.945),
+  part('back-a','220W','a'),part('back-b','220W','c',-1),part('arm-a','BB00','a',1),part('arm-b','BB00','d',1),part('table-a','TL3R','a',-1),part('table-b','TL3R','d',-1),
  ]},
 ];
 export function randomExample(previous:number|null,random:()=>number=Math.random){
