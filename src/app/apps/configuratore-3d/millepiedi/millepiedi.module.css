@@ -10,3 +10,5 @@
 .mini{position:absolute;z-index:5;left:50%;bottom:88px;transform:translateX(-50%);display:flex;gap:2px;background:#fafaf7;border:1px solid #d5dacb;border-radius:24px;padding:3px;box-shadow:0 3px 14px #00000012}.page .mini button{min-width:40px;min-height:40px;padding:4px;border:0;font-size:19px}.page .mini button:hover{background:#e8ecdf}
 
 @media(min-width:1000px){.measure{top:128px}}
+
+.composition{position:relative}.miniPlan{position:absolute;z-index:5;left:50%;bottom:65px;transform:translateX(-50%);display:flex;gap:2px;background:#fafaf7;border:1px solid #d5dacb;border-radius:24px;padding:3px;box-shadow:0 3px 14px #00000012}.page .miniPlan button{min-width:40px;min-height:40px;padding:4px;border:0;font-size:19px}
