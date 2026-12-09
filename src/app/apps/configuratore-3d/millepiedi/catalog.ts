@@ -1,4 +1,4 @@
-export type Kind='seat'|'back'|'insert'|'side-table'|'table';
+export type Kind='seat'|'back'|'arm'|'front-table'|'insert'|'side-table'|'table';
 export type Product={code:string;name:string;kind:Kind;width:number;depth:number;height:number;shape?:'s-right'|'s-left'|'corner'|'circle';ports?:'right'|'both'|'corner';hostWidth?:number};
 export const CATALOG:Product[]=[
  {code:'2000',name:'Panca 2 posti',kind:'seat',width:1.2,depth:.6,height:.43,ports:'both'},
@@ -14,6 +14,8 @@ export const CATALOG:Product[]=[
  {code:'5P0R',name:'Panca circolare',kind:'seat',width:1.56,depth:1.56,height:.4,shape:'circle'},
  {code:'220W',name:'Schienale 2 posti',kind:'back',width:1.2,depth:.15,height:.8,hostWidth:1.2},
  {code:'330W',name:'Schienale 3 posti',kind:'back',width:1.8,depth:.15,height:.8,hostWidth:1.8},
+ {code:'BB00',name:'Bracciolo',kind:'arm',width:.16,depth:.6,height:.55},
+ {code:'TF0R',name:'Tavolino frontale',kind:'front-table',width:.3,depth:.4,height:.65},
  {code:'TR01',name:'Tavolino centrale singolo',kind:'insert',width:.6,depth:.6,height:.375},
  {code:'TR02',name:'Tavolino centrale doppio',kind:'insert',width:.6,depth:.6,height:.42},
  {code:'TL3R',name:'Tavolino laterale Ø 30',kind:'side-table',width:.3,depth:.3,height:.65},
@@ -24,5 +26,5 @@ export const CATALOG:Product[]=[
  {code:'TR0L',name:'Coffee table Ø 60',kind:'table',width:.6,depth:.6,height:.37,shape:'circle'},
 ];
 export const PRODUCT=Object.fromEntries(CATALOG.map(p=>[p.code,p]));
-export const LABEL:Record<Kind,string>={seat:'Sedute',back:'Schienali',insert:'Tavolini centrali','side-table':'Tavolini laterali',table:'Coffee table'};
-export const isAttachment=(p:Product)=>['back','insert','side-table'].includes(p.kind);
+export const LABEL:Record<Kind,string>={seat:'Sedute',back:'Schienali',arm:'Braccioli','front-table':'Tavolini frontali',insert:'Tavolini centrali','side-table':'Tavolini laterali',table:'Coffee table'};
+export const isAttachment=(p:Product)=>['back','arm','front-table','insert','side-table'].includes(p.kind);

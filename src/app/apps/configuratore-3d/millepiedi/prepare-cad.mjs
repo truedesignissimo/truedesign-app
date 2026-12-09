@@ -55,6 +55,8 @@ function byId(code,kind,collection,ids,topId) {
 byId('TL3R','side',benches,[18,20,26,27],27);
 byId('TL4R','side',benches,[17,19,24,23],23);
 byId('TLOR','side',benches,[16,21,25,22],22);
+byId('TF0R','side',benches,[42,41,43,40],40);
+byId('BB00','arm',benches,[369]);
 byId('TR0L','coffee',coffee,[5,6,7,8,13],5);
 byId('TR0H','coffee',coffee,[9,10,11,12,14],14);
 byId('TR00','coffee',coffee,[0,1,2,3,4],1);
@@ -62,6 +64,7 @@ function roleOf(definition,object,base) {
   const {kind,topId} = definition;
   const {box,id} = object;
   if (kind === 'insert') return 'table';
+  if (kind === 'arm') return 'seat';
   if (kind === 'coffee' || kind === 'side') return id === topId ? 'table' : 'metal';
   if (kind === 'back') {
     if (box.max.x-box.min.x < 2) return 'metal';
@@ -190,6 +193,8 @@ const nominal = {
   'A000':[.69,.69,.43],'5P0S':[1.2,1.2,.40],'5P0R':[1.56,1.56,.40],
   '220W':[1.2,null,.80],'330W':[1.8,null,.80],'TR01':[.6,.6,.045],'TR02':[.6,.6,null],
   'TL3R':[.30,.30,null],'TL4R':[.40,.40,null],'TLOR':[.3,.4,null],
+  'BB00':[.16,.60,.13],
+  'TF0R':[.30,.40,null],
   'TR00':[.50,.50,.29],'TR0L':[.60,.60,.37],'TR0H':[.40,.40,.45],
 };
 const meshes = {}, footprints = {}, coverage = {};
@@ -202,11 +207,13 @@ for (const def of definitions) {
   origin.z = bounds.min.z;
   if (kind==='back') {origin.y=132.5;origin.z=-26.49;}
   if (kind==='insert') origin.z=-33;
+  if (kind==='arm') origin.z=-41.7;
   // Align the mounting face with x=0, then yaw 180° so the tabletop extends towards +X.
   if (kind==='side') {
     const bracket=objects[0].box;
     origin.x=bracket.max.x; origin.y=(bracket.min.y+bracket.max.y)/2; origin.z=-50;
   }
+  if (code==='TF0R') origin.z=-13.5;
   const parts=objects.map(o=>extract(o,origin,scale,roleOf(def,o,bounds.min.z),kind==='side'?-1:1)).filter(m=>m.i.length);
   if (!parts.length) throw new Error('No triangles for '+code);
   meshes[code]=parts;

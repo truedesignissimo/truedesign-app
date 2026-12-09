@@ -16,7 +16,7 @@ export default function Configurator(){
  const [pieces,setPieces]=useState<Piece[]>(initialPieces),[selected,setSelected]=useState<string|null>(null),[filter,setFilter]=useState('seat'),[message,setMessage]=useState(''),[ready,setReady]=useState(false),[revision,setRevision]=useState(0),[quick,setQuick]=useState<string|null>(null),[quick3d,setQuick3d]=useState<"2d"|"3d"|null>(null);
  const viewer=useRef<ViewerHandle>(null),dialog=useRef<HTMLDialogElement>(null),latest=useRef(pieces);latest.current=pieces;
  const history=useRef<{past:Piece[][];future:Piece[][]}>({past:[],future:[]}),previewStart=useRef<Piece[]|null>(null);
- const lastExample=useRef<number|null>(2);
+ const lastExample=useRef<number|null>(1);
  const touchDrag=useRef<{code:string;x:number;y:number;moved:boolean}|null>(null),suppressClick=useRef(false);
  const chosen=pieces.find(p=>p.id===selected),hostId=chosen?.hostId??chosen?.id,quickPiece=pieces.find(p=>p.id===quick);
  const total=pieces.length?bounds(pieces):{width:0,depth:0,height:0};

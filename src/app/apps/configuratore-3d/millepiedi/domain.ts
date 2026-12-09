@@ -13,6 +13,8 @@ export function worldPose(piece:Piece,pieces:Piece[]):Pose{
  const host=pieces.find(p=>p.id===piece.hostId);if(!host)return piece;
  const product=PRODUCT[piece.code],hp=PRODUCT[host.code];let local:Point=[0,0],angle=0;
  if(product.kind==='back')angle=piece.side===-1?180:0;
+ if(product.kind==='arm')local=[(piece.side??1)*(hp.width/2-.08),0];
+ if(product.kind==='front-table'){local=[(piece.side??1)*hp.width/2,.3];angle=90;}
  if(product.kind==='insert')local=[-hp.width/2+.3+(piece.slot??0)*.6,0];
  if(product.kind==='side-table'){local=[(piece.side??1)*hp.width/2,0];angle=piece.side===-1?180:0;}
  const [x,z]=transform(local,host);return {x,z,rotation:host.rotation+angle};
