@@ -1,5 +1,5 @@
 {
-  "status": "preparation-not-active",
+  "status": "reference-catalog-non-runtime",
   "sourceCatalogSha256": "8a0a523dae09bcde08b52f9f694c093b63a969f6ab3dbd06a7fd5e1b4f9d754d",
   "entries": [
     {
@@ -16,7 +16,7 @@
         "page": 110
       },
       "technicalImage": "images/products/mp-1l00-drawing-917c2cbbaf0284fa.png",
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "not-in-first-structural-version"
     },
     {
       "code": "MP 2000",
@@ -32,7 +32,7 @@
         "page": 110
       },
       "technicalImage": "images/products/mp-2000-drawing-24809597b77f2d9e.png",
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP 220W",
@@ -48,7 +48,7 @@
         "page": 110
       },
       "technicalImage": "images/products/mp-220w-drawing-a547dd9e4960063f.png",
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP 2C00",
@@ -64,7 +64,7 @@
         "page": 110
       },
       "technicalImage": "images/products/mp-2c00-drawing-38038c642eba530b.png",
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP 2L00",
@@ -80,7 +80,7 @@
         "page": 110
       },
       "technicalImage": "images/products/mp-2l00-drawing-cb5cb62e21254d70.png",
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP 3000",
@@ -96,7 +96,7 @@
         "page": 110
       },
       "technicalImage": "images/products/mp-3000-drawing-e4c54139b4156d48.png",
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP 330W",
@@ -112,7 +112,7 @@
         "page": 110
       },
       "technicalImage": "images/products/mp-330w-drawing-06d5481699752150.png",
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP 3C00",
@@ -128,7 +128,7 @@
         "page": 110
       },
       "technicalImage": "images/products/mp-3c00-drawing-b1df8ab34fe33530.png",
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP 3L00",
@@ -144,7 +144,7 @@
         "page": 110
       },
       "technicalImage": "images/products/mp-3l00-drawing-378290fd86fe6e3e.png",
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP 5P0S",
@@ -160,7 +160,7 @@
         "page": 111
       },
       "technicalImage": "images/products/mp-5p0s-drawing-f2a56388f2a9707a.png",
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP A000",
@@ -176,7 +176,7 @@
         "page": 110
       },
       "technicalImage": "images/products/mp-a000-drawing-ccdc5fb336c0a6a9.png",
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP BB00",
@@ -189,7 +189,7 @@
         "page": 110
       },
       "technicalImage": "images/products/mp-bb00-drawing-ae79bcb2f82e73c2.png",
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "not-in-first-structural-version"
     },
     {
       "code": "MP SR00",
@@ -205,7 +205,7 @@
         "page": 110
       },
       "technicalImage": "images/products/mp-sr00-drawing-bb8025dd870d483d.png",
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP TR01",
@@ -221,7 +221,7 @@
         "page": 111
       },
       "technicalImage": "images/products/mp-tr01-drawing-0937c5fef7f632de.png",
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP TR02",
@@ -237,23 +237,7 @@
         "page": 111
       },
       "technicalImage": "images/products/mp-tr02-drawing-d3924e8dfbb1ea78.png",
-      "geometryStatus": "mapping-pending"
-    },
-    {
-      "code": "MP TRE2",
-      "family": "MILLEPIEDI",
-      "label": "tavolino centrale doppio con elettrificazione",
-      "hasFabric": false,
-      "materialGroups": [
-        "table_top",
-        "steel"
-      ],
-      "priceSource": {
-        "document": "listino_2025_07",
-        "page": 111
-      },
-      "technicalImage": "images/products/mp-tre2-drawing-0804af361929ba54.png",
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP SL00",
@@ -269,7 +253,7 @@
         "page": 110
       },
       "technicalImage": null,
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP 5P0R",
@@ -285,20 +269,7 @@
         "page": 111
       },
       "technicalImage": null,
-      "geometryStatus": "mapping-pending"
-    },
-    {
-      "code": "MP PS01",
-      "family": "MILLEPIEDI",
-      "label": "Power Box con 2 USB (A+C), presa di corrente, cavo 2 m e alimentatore",
-      "hasFabric": false,
-      "materialGroups": [],
-      "priceSource": {
-        "document": "listino_2025_07",
-        "page": 111
-      },
-      "technicalImage": null,
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP TL3R",
@@ -314,7 +285,7 @@
         "page": 111
       },
       "technicalImage": null,
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP TL4R",
@@ -330,7 +301,7 @@
         "page": 111
       },
       "technicalImage": null,
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP TLOR",
@@ -346,7 +317,7 @@
         "page": 111
       },
       "technicalImage": null,
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP TF3R",
@@ -362,7 +333,7 @@
         "page": 111
       },
       "technicalImage": null,
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "not-in-first-structural-version"
     },
     {
       "code": "MP TF4R",
@@ -378,7 +349,7 @@
         "page": 111
       },
       "technicalImage": null,
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "not-in-first-structural-version"
     },
     {
       "code": "MP TFOR",
@@ -394,7 +365,7 @@
         "page": 111
       },
       "technicalImage": null,
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "not-in-first-structural-version"
     },
     {
       "code": "MP TI3R",
@@ -410,7 +381,7 @@
         "page": 111
       },
       "technicalImage": null,
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "not-in-first-structural-version"
     },
     {
       "code": "MP TI4R",
@@ -426,7 +397,7 @@
         "page": 111
       },
       "technicalImage": null,
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "not-in-first-structural-version"
     },
     {
       "code": "MP TIOR",
@@ -442,7 +413,7 @@
         "page": 111
       },
       "technicalImage": null,
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "not-in-first-structural-version"
     },
     {
       "code": "MP T03R",
@@ -458,7 +429,7 @@
         "page": 111
       },
       "technicalImage": null,
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "not-in-first-structural-version"
     },
     {
       "code": "MP T04R",
@@ -474,7 +445,7 @@
         "page": 111
       },
       "technicalImage": null,
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "not-in-first-structural-version"
     },
     {
       "code": "MP T0OR",
@@ -490,7 +461,7 @@
         "page": 111
       },
       "technicalImage": null,
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "not-in-first-structural-version"
     },
     {
       "code": "MP TQ3R",
@@ -506,7 +477,7 @@
         "page": 111
       },
       "technicalImage": null,
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "not-in-first-structural-version"
     },
     {
       "code": "MP TQ4R",
@@ -522,7 +493,7 @@
         "page": 111
       },
       "technicalImage": null,
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "not-in-first-structural-version"
     },
     {
       "code": "MP TQOR",
@@ -538,7 +509,7 @@
         "page": 111
       },
       "technicalImage": null,
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "not-in-first-structural-version"
     },
     {
       "code": "MP TR00",
@@ -554,7 +525,7 @@
         "page": 114
       },
       "technicalImage": "images/products/mp-tr00-drawing-e726334e6c9adf40.png",
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP TR0H",
@@ -570,7 +541,7 @@
         "page": 114
       },
       "technicalImage": "images/products/mp-tr0h-drawing-5439ad1d85d73f88.png",
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     },
     {
       "code": "MP TR0L",
@@ -586,7 +557,10 @@
         "page": 114
       },
       "technicalImage": "images/products/mp-tr0l-drawing-27560aa0d121d22d.png",
-      "geometryStatus": "mapping-pending"
+      "geometryStatus": "mapped-active"
     }
+  ],
+  "exclusions": [
+    "electrification-permanently"
   ]
 }

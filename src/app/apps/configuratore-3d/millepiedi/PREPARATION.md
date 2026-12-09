@@ -2,9 +2,11 @@
 
 ## Stato
 
-Sorgenti scaricate e ispezionate il 3 dicembre 2026. Questa cartella prepara il
-nuovo prodotto; non registra ancora un configuratore Millepiedi utilizzabile.
-Le modifiche correnti all'interfaccia di Linea sono indipendenti da questo lavoro.
+Sorgenti scaricate il 3 dicembre 2026; prima versione strutturale realizzata
+il 9 dicembre. L'editor usa 21 elementi CAD: 11 sedute, 2 schienali, 2 tavolini
+centrali, 3 laterali e 3 coffee table. Finitura neutra, pianta e 3D sincronizzati.
+PDF e 3DM sono soltanto pulsanti disabilitati, come richiesto dall'utente.
+L'elettrificazione è esclusa definitivamente dal prodotto.
 
 ## Sorgenti ufficiali
 
@@ -46,7 +48,7 @@ diversi tavolini laterali/frontali/interni/esterni.
   Il file coffee table usa invece grandezze dell'ordine dei millimetri.
 - Alcune facce non hanno mesh di rendering cached. Conservare i Brep originali
   e confrontare il 3DS incluso per ottenere una mesh web completa.
-- MP 1L00, Power Box, componenti elettrificati e gamma MPL della scheda non
+- MP 1L00 e gamma MPL della scheda non
   sono stati ancora associati con certezza a una geometria nel pacchetto pubblico.
   Non dichiararli disponibili o inventarne il dettaglio.
 - La scheda distingue i modelli MPL precomposti dal sistema modulare MP;
@@ -57,7 +59,7 @@ diversi tavolini laterali/frontali/interni/esterni.
 ## Implementazione successiva
 
 1. Separare le geometrie per codice e per ruolo: telaio/gambe, supporto legno,
-   seduta, schienale, bracciolo, tavolino, accessorio elettrico.
+   seduta, schienale, tavolino. Eseguito per i 21 elementi identificati.
 2. Normalizzare assi e unità con confronto alla scheda; mantenere il CAD
    originale separato dalla mesh ottimizzata per il browser.
 3. Definire connettori compatibili (posizione, direzione, attacco) e regole per
@@ -72,7 +74,23 @@ diversi tavolini laterali/frontali/interni/esterni.
 ## Informazioni da integrare
 
 Per il prototipo modulare MP classico i file disponibili permettono di iniziare.
-Per includere tutte le varianti più recenti servono i CAD dei pezzi ancora non
+Per includere tutte le varianti non elettriche servono i CAD dei pezzi ancora non
 identificati e la verifica delle combinazioni/attacchi accessori non documentate.
 I prezzi 2025 possono restare di prova, coerentemente con l'esperimento;
 un listino nuovo serve solo se si vuole già validare il totale commerciale.
+
+## Limiti della prima versione
+
+- La geometria web proviene dal 3DS ufficiale, completo anche dove il 3DM non
+  conserva mesh di rendering. `prepare-cad.mjs` è riproducibile e registra le
+  sorgenti, gli oggetti e le origini in `data/coverage.json`.
+- Sagome con rientri e fori, collisioni in pianta con tolleranza 5 mm;
+  l'altezza usa i vertici CAD nella posizione di montaggio. Il controllo non
+  sostituisce la validazione meccanica delle combinazioni da parte di True.
+- Centrali TR01/TR02: un posto da 60 cm sostituisce il rivestimento della seduta
+  ospite. Il telaio originale resta visibile; non si genera una distinta di
+  travi, staffe e gambe aggiuntive per la produzione.
+- Laterali TL3R/TL4R/TLOR limitati alle sedute dritte. Altri attacchi per panche
+  circolari/quadrate non vengono assimilati arbitrariamente al TL.
+- Il modulo singolo MP 1L00 non è incluso in assenza di una geometria identificata.
+- Nessuna selezione di colori o materiali, prezzo o esportazione in questa fase.
