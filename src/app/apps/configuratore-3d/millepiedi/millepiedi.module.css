@@ -19,3 +19,4 @@
 @media(max-width:800px){.sectionHeading:has(.history){flex-direction:column;align-items:flex-start}.history{justify-content:flex-start}}
 
 @media (pointer:coarse){.catalogRow .card{touch-action:none}}
+@media(min-width:1000px){.finishSection{grid-column:1 / -1;grid-row:3}}

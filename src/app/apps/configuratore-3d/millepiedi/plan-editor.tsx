@@ -4,8 +4,10 @@ import {PRODUCT} from './catalog';
 import {bounds,footprint,movePiece,ports,worldPose,type Piece,type Point} from './domain';
 import styles from './millepiedi.module.css';
 import {outlinePath} from './outline';
-type Props={pieces:Piece[];selected:string|null;onSelect:(id:string)=>void;onEdit:(id:string)=>void;onPreview:(p:Piece[])=>void;onCommit:(p:Piece[])=>void;onAdd:(code:string,point:{x:number;z:number})=>void;onMessage:(s:string)=>void};
-export default function PlanEditor({pieces,selected,onSelect,onEdit,onPreview,onCommit,onAdd,onMessage}:Props){
+import {colorHex} from '../domain';
+import type {SoftFinishes} from '../soft-finishes';
+type Props={pieces:Piece[];selected:string|null;finishes:SoftFinishes;onSelect:(id:string)=>void;onEdit:(id:string)=>void;onPreview:(p:Piece[])=>void;onCommit:(p:Piece[])=>void;onAdd:(code:string,point:{x:number;z:number})=>void;onMessage:(s:string)=>void};
+export default function PlanEditor({pieces,selected,finishes,onSelect,onEdit,onPreview,onCommit,onAdd,onMessage}:Props){
  const svg=useRef<SVGSVGElement>(null),drag=useRef<{id:string;start:Point;pose:Piece;pieces:Piece[];moved:boolean;last:Piece[];error?:string}|null>(null);
  const [zoom,setZoom]=useState(1),[ghost,setGhost]=useState<Point[]|null>(null),[dragging,setDragging]=useState(false);
  const [frozen,setFrozen]=useState<string|null>(null);const b=bounds(pieces),w=Math.max(3.2,b.width+1.5)/zoom,h=Math.max(2.4,b.depth+1.4,w*.58)/zoom;
@@ -25,9 +27,9 @@ export default function PlanEditor({pieces,selected,onSelect,onEdit,onPreview,on
     onPointerDown={e=>{if(e.button!==0)return;e.stopPropagation();onSelect(p.id);if(attachment)return;svg.current?.setPointerCapture(e.pointerId);drag.current={id:p.id,start:point(e.clientX,e.clientY),pose:p,pieces,last:pieces,moved:false};setFrozen(view);setDragging(true);}}
     onClick={()=>{if(attachment)onEdit(p.id);}}
     onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onEdit(p.id);}const dir:Record<string,Point>={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,-.1],ArrowDown:[0,.1]};if(dir[e.key]&&!attachment){e.preventDefault();onSelect(p.id);const [x,z]=dir[e.key],r=movePiece(pieces,p.id,{...p,x:p.x+x,z:p.z+z},{snap:false});if(r.error)onMessage(r.error);else onCommit(r.pieces);}}}>
-    <path d={outlinePath(p.code)} transform={`translate(${pose.x} ${pose.z}) rotate(${pose.rotation})`} fill={active?'#7b8c68':attachment?'#676f62':'#b8bbae'} stroke={active?'#31472c':'#5f6857'} strokeWidth={active?.024:.008} strokeLinejoin="round" fillRule="evenodd"/>
+    <path d={outlinePath(p.code)} transform={`translate(${pose.x} ${pose.z}) rotate(${pose.rotation})`} fill={['seat','back','arm'].includes(PRODUCT[p.code].kind)?finishes.fabric:finishes.wood==='oak'?'#c9aa83':colorHex(finishes.wood)} stroke={active?'#31472c':'#5f6857'} strokeWidth={active?.024:.008} strokeLinejoin="round" fillRule="evenodd"/>
     {active&&<path d={outlinePath(p.code)} transform={`translate(${pose.x} ${pose.z}) rotate(${pose.rotation})`} fill="none" stroke="#fff" strokeWidth=".006" strokeDasharray=".035 .02"/>}
-    {!attachment&&<text x={pose.x} y={pose.z+.025} textAnchor="middle" fontSize=".075" fill="#273522" pointerEvents="none">MP {p.code}</text>}
+    {!attachment&&<text x={pose.x} y={pose.z+.025} textAnchor="middle" fontSize=".075" fill="#fff" stroke="#26312a" strokeWidth=".012" paintOrder="stroke" pointerEvents="none">MP {p.code}</text>}
     {active&&!attachment&&ports(p).map(port=><circle key={port.index} cx={port.x} cy={port.z} r=".035" fill="#fff" stroke="#31472c" strokeWidth=".009"/>)}
    </g>;})}
    {ghost&&<polygon points={ghost.map(v=>v.join(',')).join(' ')} fill="#a3574230" stroke="#a35742" strokeWidth=".018" strokeDasharray=".06 .03" pointerEvents="none"/>}

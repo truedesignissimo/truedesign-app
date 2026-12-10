@@ -12,7 +12,7 @@ export default function ProductsPage(){
    <div className={styles.intro}><h1>Configuratore 3D</h1><p>Scegli il prodotto da configurare.</p></div>
    <div className={styles.products}>
     {CONFIGURABLE_PRODUCTS.map(p=><Link className={styles.product} href={p.url} key={p.slug} aria-label={`Configura ${p.name}`}>
-     <div className={styles.visual}>{p.slug==='millepiedi'?<div className={styles.millepiedi}><MillepiediOutline code="5P0R"/><MillepiediOutline code="2000"/></div>:<><div className={styles.high}><Thumbnail code="10302"/></div><div className={styles.low}><Thumbnail code="6002"/></div></>}</div>
+     <div className={styles.visual}>{p.slug==='millepiedi'?<div className={styles.millepiedi}><MillepiediOutline code="5P0R"/><MillepiediOutline code="2000"/></div>:p.slug==='code'?<svg viewBox="0 0 240 140" aria-hidden="true"><path d="M22 76 72 49 121 76 71 103Z M72 49V76L121 103V76 M121 76l43-22 49 27-43 23Z M121 76v27l49 27v-26 M170 104v26l43-23V81" fill="#eceee7" stroke="#535b50" strokeWidth="1.5"/></svg>:<><div className={styles.high}><Thumbnail code="10302"/></div><div className={styles.low}><Thumbnail code="6002"/></div></>}</div>
      <div className={styles.details}><div><h2>{p.name}</h2><p>{p.description}</p></div><span className={styles.action}>Configura</span></div>
      <div className={styles.meta}><span>{p.designer}</span><span>{p.moduleCount} moduli</span></div>
     </Link>)}

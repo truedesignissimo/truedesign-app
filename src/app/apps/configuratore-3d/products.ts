@@ -6,4 +6,8 @@ export const CONFIGURABLE_PRODUCTS=[{
  slug:'millepiedi',name:'Millepiedi',designer:'Parisotto + Formenton',
  description:'Sedute, schienali e tavolini',moduleCount:21,
  url:'/apps/configuratore-3d/millepiedi',
+},{
+ slug:'code',name:'Code',designer:'Parisotto + Formenton',
+ description:'Pouf, schienali e tavolini',moduleCount:9,
+ url:'/apps/configuratore-3d/code',
 }] as const;

@@ -10,8 +10,12 @@ import styles from './millepiedi.module.css';
 import {geometryBounds} from './scene-bounds';
 import {supportPlacements} from './support-layout';
 import {movePiece} from './domain';
+import {colorHex} from '../domain';
+import {createSurfaceTextures} from '../material-textures';
+import {createFabricTexture} from '../fabric-texture';
+import type {SoftFinishes} from '../soft-finishes';
 export type ViewerHandle={fit:()=>void;top:()=>void;point:(x:number,y:number)=>{x:number;z:number}|null};
-type Props={pieces:Piece[];selected:string|null;onSelect:(id:string)=>void;onPreview:(p:Piece[])=>void;onCommit:(p:Piece[])=>void;onMessage:(s:string)=>void};
+type Props={pieces:Piece[];selected:string|null;finishes:SoftFinishes;onSelect:(id:string)=>void;onPreview:(p:Piece[])=>void;onCommit:(p:Piece[])=>void;onMessage:(s:string)=>void};
 // Clip original upholstery against the occupied 60 cm bays; the wood and
 // supporting frame remain the authored CAD geometry underneath the insert.
 function upholstery(data:MeshData,width:number,slots:number[]){
@@ -23,8 +27,8 @@ function upholstery(data:MeshData,width:number,slots:number[]){
  for(let i=0;i<data.i.length;i+=3){const triangle=data.i.slice(i,i+3).map(n=>data.p.slice(n*3,n*3+3));for(const [lo,hi] of allowed){if(hi-lo<.001)continue;const polygon=cut(cut(triangle,lo,true),hi,false);for(let n=1;n<polygon.length-1;n++)positions.push(...polygon[0],...polygon[n],...polygon[n+1]);}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.computeVertexNormals();return g;
 }
-export default forwardRef<ViewerHandle,Props>(function Viewer({pieces,selected,onSelect,onPreview,onCommit,onMessage},ref){
- const host=useRef<HTMLDivElement>(null),latest=useRef({pieces,selected,onSelect,onPreview,onCommit,onMessage});latest.current={pieces,selected,onSelect,onPreview,onCommit,onMessage};
+export default forwardRef<ViewerHandle,Props>(function Viewer({pieces,selected,finishes,onSelect,onPreview,onCommit,onMessage},ref){
+ const host=useRef<HTMLDivElement>(null),latest=useRef({pieces,selected,finishes,onSelect,onPreview,onCommit,onMessage});latest.current={pieces,selected,finishes,onSelect,onPreview,onCommit,onMessage};
  const api=useRef<{update:()=>void;fit:(top?:boolean)=>void;point:(x:number,y:number)=>{x:number;z:number}|null}|null>(null);const [status,setStatus]=useState('Caricamento dei modelli Millepiedi…'),[failed,setFailed]=useState(false);
  useImperativeHandle(ref,()=>({fit:()=>api.current?.fit(),top:()=>api.current?.fit(true),point:(x,y)=>api.current?.point(x,y)??null}),[]);
  useEffect(()=>{
@@ -38,8 +42,9 @@ export default forwardRef<ViewerHandle,Props>(function Viewer({pieces,selected,o
   scene.add(new THREE.HemisphereLight('#ffffff','#a6a394',.45));const key=new THREE.DirectionalLight('#ffffff',2.4);key.position.set(-3,7,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.normalBias=.002;key.shadow.bias=-.0001;key.shadow.radius=4;scene.add(key);scene.add(key.target);
   const fill=new THREE.DirectionalLight('#ffffff',.4);fill.position.set(4,3,-4);scene.add(fill);
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.ShadowMaterial({opacity:.16}));floor.rotation.x=-Math.PI/2;floor.position.y=-.003;floor.receiveShadow=true;scene.add(floor);
-  const group=new THREE.Group();scene.add(group);const cache=new Map<MeshData,THREE.BufferGeometry>(),cuts=new Map<MeshData,Map<string,THREE.BufferGeometry>>(),surfaceMaterials=new Map<string,THREE.Material>(),transient:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[];let library:MeshLibrary|null=null,disposed=false,frame=0,lastCount=-1;
-  function materialFor(role:string){let material=surfaceMaterials.get(role);if(!material){const soft=role==='seat'||role==='back',metal=role==='metal';material=new THREE.MeshStandardMaterial({color:soft?'#b8b9ac':metal?'#555c50':'#c3beaf',roughness:soft?.98:metal?.75:.86,metalness:metal?.35:0,side:THREE.DoubleSide});surfaceMaterials.set(role,material);}return material;}
+  const textures=createSurfaceTextures(renderer),fabric=createFabricTexture(renderer);
+  const group=new THREE.Group();scene.add(group);const cache=new Map<MeshData,THREE.BufferGeometry>(),cuts=new Map<MeshData,Map<string,THREE.BufferGeometry>>(),surfaceMaterials=new Map<string,THREE.MeshStandardMaterial>(),transient:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[];let library:MeshLibrary|null=null,disposed=false,frame=0,lastCount=-1;
+  function materialFor(role:string){let material=surfaceMaterials.get(role);const soft=role==='seat'||role==='back',metal=role==='metal',table=role==='table',f=latest.current.finishes;if(!material){material=new THREE.MeshStandardMaterial({roughness:soft?.98:metal?.75:.86,metalness:metal?.24:0,side:THREE.DoubleSide});surfaceMaterials.set(role,material);}material.color.set(soft?f.fabric:metal?colorHex(f.metal):table?(f.wood==='oak'?'#ffffff':colorHex(f.wood)):'#c3beaf');material.map=table&&f.wood==='oak'?textures.oak:null;material.bumpMap=soft?fabric:table?(f.wood==='oak'?textures.oakBump:textures.lacquerBump):null;material.bumpScale=soft?.00015:table&&f.wood==='oak'?.0006:.000055;material.needsUpdate=true;return material;}
   function clear(){group.clear();transient.splice(0).forEach(g=>g.dispose());materials.splice(0).forEach(m=>m.dispose());}
   function fit(top=false){
    const box=geometryBounds(group);if(box.isEmpty())box.set(new THREE.Vector3(-1,0,-.5),new THREE.Vector3(1,.8,.5));
@@ -71,8 +76,8 @@ export default forwardRef<ViewerHandle,Props>(function Viewer({pieces,selected,o
   renderer.domElement.addEventListener('pointerdown',onDown,true);renderer.domElement.addEventListener('pointermove',onMove);renderer.domElement.addEventListener('pointerup',onUp);renderer.domElement.addEventListener('pointercancel',onCancel);api.current={update,fit,point:(x,y)=>{const p=world(x,y);return p?{x:p.x,z:p.z}:null;}};resize();
   const abort=new AbortController();fetch('/apps/configuratore-3d/millepiedi/meshes',{signal:abort.signal}).then(r=>{if(!r.ok)throw Error();return r.json();}).then((data:MeshLibrary)=>{if(disposed)return;library=data;update();fit();setStatus('');}).catch(e=>{if(e.name!=='AbortError'){setFailed(true);setStatus('Modelli non disponibili. Ricarica la pagina per riprovare.');}});
   function animate(){frame=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
-  return()=>{disposed=true;abort.abort();cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener('pointerdown',onDown,true);renderer.domElement.removeEventListener('pointermove',onMove);renderer.domElement.removeEventListener('pointerup',onUp);renderer.domElement.removeEventListener('pointercancel',onCancel);clear();cache.forEach(g=>g.dispose());cuts.forEach(masks=>masks.forEach(g=>g.dispose()));surfaceMaterials.forEach(m=>m.dispose());controls.dispose();environment.dispose();floor.geometry.dispose();(floor.material as THREE.Material).dispose();key.shadow.dispose();renderer.dispose();renderer.domElement.remove();api.current=null;};
+  return()=>{disposed=true;abort.abort();cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener('pointerdown',onDown,true);renderer.domElement.removeEventListener('pointermove',onMove);renderer.domElement.removeEventListener('pointerup',onUp);renderer.domElement.removeEventListener('pointercancel',onCancel);clear();cache.forEach(g=>g.dispose());cuts.forEach(masks=>masks.forEach(g=>g.dispose()));surfaceMaterials.forEach(m=>m.dispose());textures.dispose();fabric.dispose();controls.dispose();environment.dispose();floor.geometry.dispose();(floor.material as THREE.Material).dispose();key.shadow.dispose();renderer.dispose();renderer.domElement.remove();api.current=null;};
  },[]);
- useEffect(()=>{api.current?.update();},[pieces,selected]);
+ useEffect(()=>{api.current?.update();},[pieces,selected,finishes]);
  return <div className={styles.viewport}><div ref={host}/>{status&&<p className={styles.loading} role={failed?'alert':'status'}>{status}</p>}</div>;
 });
