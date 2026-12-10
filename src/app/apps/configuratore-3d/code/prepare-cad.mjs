@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import {Box3,Vector3} from 'three';
 import {TDSLoader} from 'three/examples/jsm/loaders/TDSLoader.js';
+import {project} from './project-outline.mjs';
 const file=process.argv[2];if(!file)throw Error('Provide the official Code 3DS file');
 const bytes=fs.readFileSync(file),scene=new TDSLoader().parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');scene.updateMatrixWorld(true);
 const objects=scene.children.map(mesh=>{const geometry=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld),box=new Box3().setFromBufferAttribute(geometry.getAttribute('position'));return {geometry,box,center:box.getCenter(new Vector3())};});
@@ -20,9 +21,15 @@ for(const [code,ids] of Object.entries({'60BR':[35,36,37,38,39],'75BR':[52,53,54
 fs.writeFileSync(new URL('./meshes.json',import.meta.url),JSON.stringify(result));
 // Convex projections of the actual upholstered shells for plan and collisions.
 const nominal={'60RO':[.6,.6],'80RO':[.8,.8],'60SQ':[.6,.6],'75SQ':[.75,.75],'75RE':[1.05,.75],'60RE':[.9,.6],'75TR':[.75,.75],'60TR':[.6,.6]};
-const outlines={};for(const [code,[width,depth]] of Object.entries(nominal)){
+const outlines={},profiles={};for(const code of Object.keys(nominal)){
  const p=result[code].find(part=>part.role==='seat').p,points=[];for(let i=0;i<p.length;i+=3)points.push([Math.round(p[i]*10000)/10000,Math.round(p[i+2]*10000)/10000]);
  points.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),half=[];
- for(const point of points){while(half.length>1&&cross(half[half.length-2],half[half.length-1],point)<=.00001)half.pop();half.push(point);}const lower=half.slice();half.length=0;for(const point of points.reverse()){while(half.length>1&&cross(half[half.length-2],half[half.length-1],point)<=.00001)half.pop();half.push(point);}const hull=[...lower.slice(0,-1),...half.slice(0,-1)],mx=Math.max(...hull.map(p=>Math.abs(p[0]))),mz=Math.max(...hull.map(p=>Math.abs(p[1])));outlines[code]=hull.map(p=>[Math.round(p[0]*width/2/mx*10000)/10000,Math.round(p[1]*depth/2/mz*10000)/10000]);
+ for(const point of points){while(half.length>1&&cross(half[half.length-2],half[half.length-1],point)<=.000001)half.pop();half.push(point);}const lower=half.slice();half.length=0;for(const point of points.reverse()){while(half.length>1&&cross(half[half.length-2],half[half.length-1],point)<=.000001)half.pop();half.push(point);}outlines[code]=[...lower.slice(0,-1),...half.slice(0,-1)];
+ profiles[code]=project(result[code].filter(part=>part.role==='seat')).outline;
+}
+for(const code of ['60BR','75BR','60BA','80BA','TL3R','TL4R']){
+ const role=code.startsWith('TL')?'table':'seat';
+ profiles[code]=project(result[code].filter(part=>part.role===role)).outline;
 }
 fs.writeFileSync(new URL('./outlines.json',import.meta.url),JSON.stringify(outlines));
+fs.writeFileSync(new URL('./profiles.json',import.meta.url),JSON.stringify(profiles));

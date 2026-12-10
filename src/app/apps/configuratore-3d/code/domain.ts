@@ -1,6 +1,7 @@
+import {examplePieces} from './examples';
 export type Shape='square'|'rectangle'|'triangle'|'round';
 export type Product={code:string;name:string;width:number;depth:number;shape:Shape};
-export type Piece={id:string;code:string;x:number;z:number;rotation:number;back?:string;table?:string};
+export type Piece={id:string;code:string;x:number;z:number;rotation:number;back?:string;backSide?:1|-1;table?:string};
 export const CATALOG:Product[]=[
  {code:'60SQ',name:'Quadrato piccolo',width:.6,depth:.6,shape:'square'},
  {code:'75SQ',name:'Quadrato grande',width:.75,depth:.75,shape:'square'},
@@ -15,10 +16,17 @@ export const CATALOG:Product[]=[
 export const PRODUCT=Object.fromEntries(CATALOG.map(p=>[p.code,p]));
 type Point={x:number;z:number};
 export function polygon(piece:Piece):Point[]{
- const p=PRODUCT[piece.code],w=p.width/2,d=p.depth/2;
- const cad=(outlines as Record<string,number[][]>)[piece.code];
- const points:Point[]=p.shape==='round'?Array.from({length:48},(_,i)=>({x:w*Math.cos(i*Math.PI/24),z:d*Math.sin(i*Math.PI/24)})):cad?cad.map(([x,z])=>({x,z})):[{x:-w,z:-d},{x:w,z:-d},{x:w,z:d},{x:-w,z:d}];
- const a=piece.rotation*Math.PI/180;return points.map(q=>({x:piece.x+q.x*Math.cos(a)-q.z*Math.sin(a),z:piece.z+q.x*Math.sin(a)+q.z*Math.cos(a)}));
+ return transformOutline(piece,outlines);
+}
+function transformOutline(piece:Piece,source:Record<string,number[][]>):Point[]{const code=piece.code==='120RO'?'80RO':piece.code,scale=piece.code==='120RO'?1.5:1,cad=source[code],a=piece.rotation*Math.PI/180;return cad.map(([x,z])=>({x:piece.x+scale*(x*Math.cos(a)-z*Math.sin(a)),z:piece.z+scale*(x*Math.sin(a)+z*Math.cos(a))}));}
+export function visualPolygon(piece:Piece):Point[]{return transformOutline(piece,profiles);}
+export function accessoryOffset(piece:Piece,kind:'back'|'table'):Point{
+ const product=PRODUCT[piece.code];if(kind==='table')return {x:product.width/2+.1,z:0};
+ const curved=piece.back?.endsWith('BA'),side=piece.backSide===-1?-1:1;return {x:side*(curved?-product.width*.122:0),z:side*(curved?-product.depth*.122:-product.depth/2+.1)};
+}
+export function accessoryPolygon(piece:Piece,kind:'back'|'table'):Point[]{
+ const code=piece[kind];if(!code)return [];const offset=accessoryOffset(piece,kind),cad=(profiles as Record<string,number[][]>)[code];if(!cad)return [];
+ const a=piece.rotation*Math.PI/180,side=kind==='back'&&piece.backSide===-1?-1:1;return cad.map(([x,z])=>({x:piece.x+(side*x+offset.x)*Math.cos(a)-(side*z+offset.z)*Math.sin(a),z:piece.z+(side*x+offset.x)*Math.sin(a)+(side*z+offset.z)*Math.cos(a)}));
 }
 export function intersects(a:Piece,b:Piece){const aa=polygon(a),bb=polygon(b);for(const poly of [aa,bb])for(let i=0;i<poly.length;i++){const p=poly[i],q=poly[(i+1)%poly.length],nx=q.z-p.z,nz=p.x-q.x,n=Math.hypot(nx,nz),project=(p:Point)=>(p.x*nx+p.z*nz)/n,A=aa.map(project),B=bb.map(project);if(Math.min(Math.max(...A),Math.max(...B))-Math.max(Math.min(...A),Math.min(...B))<=.005)return false;}return true;}
 export function move(pieces:Piece[],id:string,point:Point){const old=pieces.find(p=>p.id===id);if(!old)return {pieces,error:'Elemento non trovato.'};const item={...old,...point},others=pieces.filter(p=>p.id!==id),candidates:{piece:Piece;distance:number}[]=[];
@@ -39,5 +47,6 @@ export function rotate(pieces:Piece[],id:string,direction:1|-1=1,degrees:30|45|9
 export function remove(pieces:Piece[],id:string){return pieces.filter(p=>p.id!==id);}
 export function compatibleBack(code:string){if(['60SQ','60RE','60TR'].includes(code))return '60BR';if(['75SQ','75RE','75TR'].includes(code))return '75BR';if(code==='60RO')return '60BA';if(code==='80RO')return '80BA';return null;}
 export function setBack(pieces:Piece[],id:string,back:string){const piece=pieces.find(p=>p.id===id);if(!piece||back&&compatibleBack(piece.code)!==back)return {pieces,error:'Schienale non compatibile.'};return {pieces:pieces.map(p=>p.id===id?{...p,back:back||undefined}:p)};}
-export function createExample():Piece[]{return [{id:'a',code:'75SQ',x:-.75,z:0,rotation:0},{id:'b',code:'75RE',x:.15,z:0,rotation:0},{id:'c',code:'80RO',x:1.075,z:0,rotation:0}];}
+export function createExample():Piece[]{return examplePieces(2);}
 import outlines from './outlines.json';
+import profiles from './profiles.json';

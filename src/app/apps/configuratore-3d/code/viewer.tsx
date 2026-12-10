@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {meshGeometry,type MeshLibrary} from '../render-assets';
-import {move,PRODUCT,type Piece} from './domain';
+import {move,accessoryOffset,type Piece} from './domain';
 import {colorHex} from '../domain';
 import {createSurfaceTextures} from '../material-textures';
 import {createFabricTexture} from '../fabric-texture';
@@ -25,11 +25,11 @@ export default forwardRef<ViewerHandle,Props>(function Viewer(props,ref){
  const cache=new Map<object,THREE.BufferGeometry>();const materials={seat:material,metal,table:wood};
  function fit(){const box=new THREE.Box3().setFromObject(group);if(box.isEmpty())return;const center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3()),d=Math.max(size.x,size.z,1)*1.8;controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(d,d*.75,d*1.3));controls.update();}
  function clearHelpers(){for(const h of helpers){h.geometry.dispose();(h.material as THREE.Material).dispose();}helpers.length=0;}
- function build(){if(!library)return;const f=latest.current.finishes;material.color.set(f.fabric);metal.color.set(colorHex(f.metal));wood.color.set(f.wood==='oak'?'#ffffff':colorHex(f.wood));wood.map=f.wood==='oak'?textures.oak:null;wood.bumpMap=f.wood==='oak'?textures.oakBump:textures.lacquerBump;wood.bumpScale=f.wood==='oak'?.0006:.000055;wood.needsUpdate=true;clearHelpers();group.clear();for(const piece of latest.current.pieces){const root=new THREE.Group();root.position.set(piece.x,0,piece.z);root.rotation.y=-piece.rotation*Math.PI/180;group.add(root);const product=PRODUCT[piece.code];
-  const addParts=(code:string,offsetX=0,offsetZ=0,scale=1)=>{const sub=new THREE.Group();sub.position.set(offsetX,0,offsetZ);sub.scale.set(scale,1,scale);root.add(sub);for(const data of library![code]??[]){let g=cache.get(data);if(!g){g=meshGeometry(data);cache.set(data,g);}const mesh=new THREE.Mesh(g,materials[data.role as keyof typeof materials]??metal);mesh.userData.id=piece.id;mesh.castShadow=true;mesh.receiveShadow=true;sub.add(mesh);}};
+ function build(){if(!library)return;const f=latest.current.finishes;material.color.set(f.fabric);metal.color.set(colorHex(f.metal));wood.color.set(f.wood==='oak'?'#ffffff':colorHex(f.wood));wood.map=f.wood==='oak'?textures.oak:null;wood.bumpMap=f.wood==='oak'?textures.oakBump:textures.lacquerBump;wood.bumpScale=f.wood==='oak'?.0006:.000055;wood.needsUpdate=true;clearHelpers();group.clear();for(const piece of latest.current.pieces){const root=new THREE.Group();root.position.set(piece.x,0,piece.z);root.rotation.y=-piece.rotation*Math.PI/180;group.add(root);
+  const addParts=(code:string,offsetX=0,offsetZ=0,scale=1,yaw=0)=>{const sub=new THREE.Group();sub.position.set(offsetX,0,offsetZ);sub.scale.set(scale,1,scale);sub.rotation.y=yaw;root.add(sub);for(const data of library![code]??[]){let g=cache.get(data);if(!g){g=meshGeometry(data);cache.set(data,g);}const mesh=new THREE.Mesh(g,materials[data.role as keyof typeof materials]??metal);mesh.userData.id=piece.id;mesh.castShadow=true;mesh.receiveShadow=true;sub.add(mesh);}};
   addParts(piece.code==='120RO'?'80RO':piece.code,0,0,piece.code==='120RO'?1.5:1);
-  if(piece.back){const curved=piece.back.endsWith('BA');addParts(piece.back,curved?-product.width*.122:0,curved?-product.depth*.122:-product.depth/2+.1);}
-  if(piece.table)addParts(piece.table,product.width/2+.1,0);
+  if(piece.back){const offset=accessoryOffset(piece,'back');addParts(piece.back,offset.x,offset.z,1,piece.backSide===-1?Math.PI:0);}
+  if(piece.table){const offset=accessoryOffset(piece,'table');addParts(piece.table,offset.x,offset.z);}
   if(piece.id===latest.current.selected){const box=new THREE.Box3().setFromObject(root).expandByScalar(.012);const helper=new THREE.Box3Helper(box,new THREE.Color('#506b3b'));helpers.push(helper);group.add(helper);}
  }if(lastCount!==latest.current.pieces.length){lastCount=latest.current.pieces.length;fit();}}
  function resize(){const w=el!.clientWidth,h=el!.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.setFocalLength(70);camera.updateProjectionMatrix();fit();}const observer=new ResizeObserver(resize);observer.observe(el);

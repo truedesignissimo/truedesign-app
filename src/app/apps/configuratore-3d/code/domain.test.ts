@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {CATALOG,add,move,rotate,remove,createExample,setBack} from './domain';
+import {CATALOG,add,move,rotate,remove,createExample,setBack,accessoryOffset,accessoryPolygon} from './domain';
 
 describe('Code configurator',()=>{
  it('includes the nine seat modules in the technical sheet',()=>{
@@ -17,6 +17,14 @@ describe('Code configurator',()=>{
   const seat=createExample()[0];
   expect(setBack([seat],seat.id,'60BR').error).toBeTruthy();
   expect(setBack([seat],seat.id,'75BR').pieces[0].back).toBe('75BR');
+ });
+ it('può orientare lo schienale sul lato opposto della seduta',()=>{
+  const seat={id:'a',code:'75SQ',x:0,z:0,rotation:0,back:'75BR'};
+  const opposite={...seat,backSide:-1 as const};
+  expect(accessoryOffset(seat,'back').z).toBeLessThan(0);
+  expect(accessoryOffset(opposite,'back').z).toBeGreaterThan(0);
+  expect(accessoryPolygon(seat,'back').reduce((n,p)=>n+p.z,0)).toBeLessThan(0);
+  expect(accessoryPolygon(opposite,'back').reduce((n,p)=>n+p.z,0)).toBeGreaterThan(0);
  });
  it('aggancia due moduli quadrati quando vengono accostati',()=>{
   const a={id:'a',code:'60SQ',x:0,z:0,rotation:0};
