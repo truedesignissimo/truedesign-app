@@ -2,7 +2,7 @@ import {examplePieces} from './examples';
 import anchors from './anchors.json';
 export type Shape='square'|'rectangle'|'triangle'|'round';
 export type Product={code:string;name:string;width:number;depth:number;shape:Shape};
-export type Piece={id:string;code:string;x:number;z:number;rotation:number;back?:string;backSide?:1|-1;table?:string};
+export type Piece={id:string;code:string;x:number;z:number;rotation:number;back?:string;backSide?:1|-1;table?:string;tables?:{code:string;foot:number}[]};
 export const CATALOG:Product[]=[
  {code:'60SQ',name:'Quadrato piccolo',width:.6,depth:.6,shape:'square'},
  {code:'75SQ',name:'Quadrato grande',width:.75,depth:.75,shape:'square'},
@@ -21,14 +21,19 @@ export function polygon(piece:Piece):Point[]{
 }
 function transformOutline(piece:Piece,source:Record<string,number[][]>):Point[]{const code=piece.code==='120RO'?'80RO':piece.code,scale=piece.code==='120RO'?1.5:1,cad=source[code],a=piece.rotation*Math.PI/180;return cad.map(([x,z])=>({x:piece.x+scale*(x*Math.cos(a)-z*Math.sin(a)),z:piece.z+scale*(x*Math.sin(a)+z*Math.cos(a))}));}
 export function visualPolygon(piece:Piece):Point[]{return transformOutline(piece,profiles);}
-export function tableAttachment(piece:Piece){const original=piece.code==='120RO'?'80RO':piece.code,scale=piece.code==='120RO'?1.5:1,a=anchors[original as keyof typeof anchors],foot={x:a.x*scale,z:a.z*scale},angle=Math.atan2(foot.x,-foot.z),plateZ=piece.table==='TL4R'?.233:.208;return {foot,angle,plateZ,removed:a.removed};}
-export function accessoryOffset(piece:Piece,kind:'back'|'table'):Point{
- const product=PRODUCT[piece.code];if(kind==='table'){const {foot,angle,plateZ}=tableAttachment(piece);return {x:foot.x+Math.sin(angle)*plateZ,z:foot.z-Math.cos(angle)*plateZ};}
+export function tableList(piece:Piece){return piece.tables??(piece.table?[{code:piece.table,foot:0}]:[]);}
+export function feet(piece:Piece){const original=piece.code==='120RO'?'80RO':piece.code,scale=piece.code==='120RO'?1.5:1;return anchors[original as keyof typeof anchors].map(a=>({...a,x:a.x*scale,z:a.z*scale}));}
+export function footWorld(piece:Piece,index:number){const f=feet(piece)[index],a=piece.rotation*Math.PI/180;return {x:piece.x+f.x*Math.cos(a)-f.z*Math.sin(a),z:piece.z+f.x*Math.sin(a)+f.z*Math.cos(a)};}
+export function addTable(pieces:Piece[],id:string,foot:number,code:string){const piece=pieces.find(p=>p.id===id);if(!piece||!['TL3R','TL4R'].includes(code)||!feet(piece)[foot]||tableList(piece).some(t=>t.foot===foot))return {pieces,error:'Piedino non disponibile.'};return {pieces:pieces.map(p=>p.id===id?{...p,table:undefined,tables:[...tableList(p),{code,foot}]}:p)};}
+export function removeTable(pieces:Piece[],id:string,foot:number){return pieces.map(p=>p.id===id?{...p,table:undefined,tables:tableList(p).filter(t=>t.foot!==foot)}:p);}
+export function tableAttachment(piece:Piece,entry={code:piece.table??'TL3R',foot:0}){const a=feet(piece)[entry.foot],foot={x:a.x,z:a.z},angle=Math.atan2(foot.x,-foot.z),plateZ=entry.code==='TL4R'?.233:.208;return {foot,angle,plateZ,removed:a.removed};}
+export function accessoryOffset(piece:Piece,kind:'back'|'table',entry?:{code:string;foot:number}):Point{
+ const product=PRODUCT[piece.code];if(kind==='table'){const {foot,angle,plateZ}=tableAttachment(piece,entry);return {x:foot.x+Math.sin(angle)*plateZ,z:foot.z-Math.cos(angle)*plateZ};}
  const curved=piece.back?.endsWith('BA'),side=piece.backSide===-1?-1:1;return {x:side*(curved?-product.width*.122:0),z:side*(curved?-product.depth*.122:-product.depth/2+.1)};
 }
-export function accessoryPolygon(piece:Piece,kind:'back'|'table'):Point[]{
- const code=piece[kind];if(!code)return [];const offset=accessoryOffset(piece,kind),cad=(profiles as Record<string,number[][]>)[code];if(!cad)return [];
- const a=piece.rotation*Math.PI/180,side=kind==='back'&&piece.backSide===-1?-1:1,t=kind==='table'?tableAttachment(piece).angle:0;return cad.map(([x,z])=>{const u=side*(x*Math.cos(t)-z*Math.sin(t))+offset.x,v=side*(x*Math.sin(t)+z*Math.cos(t))+offset.z;return {x:piece.x+u*Math.cos(a)-v*Math.sin(a),z:piece.z+u*Math.sin(a)+v*Math.cos(a)};});
+export function accessoryPolygon(piece:Piece,kind:'back'|'table',entry?:{code:string;foot:number}):Point[]{
+ const code=entry?.code??piece[kind];if(!code)return [];const offset=accessoryOffset(piece,kind,entry),cad=(profiles as Record<string,number[][]>)[code];if(!cad)return [];
+ const a=piece.rotation*Math.PI/180,side=kind==='back'&&piece.backSide===-1?-1:1,t=kind==='table'?tableAttachment(piece,entry).angle:0;return cad.map(([x,z])=>{const u=side*(x*Math.cos(t)-z*Math.sin(t))+offset.x,v=side*(x*Math.sin(t)+z*Math.cos(t))+offset.z;return {x:piece.x+u*Math.cos(a)-v*Math.sin(a),z:piece.z+u*Math.sin(a)+v*Math.cos(a)};});
 }
 export function intersects(a:Piece,b:Piece){const aa=polygon(a),bb=polygon(b);for(const poly of [aa,bb])for(let i=0;i<poly.length;i++){const p=poly[i],q=poly[(i+1)%poly.length],nx=q.z-p.z,nz=p.x-q.x,n=Math.hypot(nx,nz),project=(p:Point)=>(p.x*nx+p.z*nz)/n,A=aa.map(project),B=bb.map(project);if(Math.min(Math.max(...A),Math.max(...B))-Math.max(Math.min(...A),Math.min(...B))<=.005)return false;}return true;}
 export function move(pieces:Piece[],id:string,point:Point){const old=pieces.find(p=>p.id===id);if(!old)return {pieces,error:'Elemento non trovato.'};const item={...old,...point},others=pieces.filter(p=>p.id!==id),candidates:{piece:Piece;distance:number}[]=[];
