@@ -10,4 +10,8 @@ export const CONFIGURABLE_PRODUCTS=[{
  slug:'code',name:'Code',designer:'Parisotto + Formenton',
  description:'Pouf, schienali e tavolini',moduleCount:9,
  url:'/apps/configuratore-3d/code',
+},{
+ slug:'abisko',name:'Abisko',designer:'Claesson Koivisto Rune',
+ description:'Sedute modulari e tavolini',moduleCount:30,
+ url:'/apps/configuratore-3d/abisko',
 }] as const;
