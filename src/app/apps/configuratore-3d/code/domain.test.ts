@@ -10,7 +10,7 @@ describe('Code configurator',()=>{
   const added=add(initial,'60SQ',{x:3,z:0});expect(added.pieces.length).toBe(initial.length+1);
   const id=added.pieces.at(-1)!.id;
   expect(move(added.pieces,id,{x:initial[0].x,z:initial[0].z}).error).toBeTruthy();
-  expect(rotate(added.pieces,id).pieces.find(p=>p.id===id)!.rotation).toBe(90);
+  expect(rotate(added.pieces,id).pieces.find(p=>p.id===id)!.rotation).toBe(30);
   expect(remove(added.pieces,id)).toEqual(initial);
  });
  it('consente solo gli schienali compatibili con la seduta',()=>{
