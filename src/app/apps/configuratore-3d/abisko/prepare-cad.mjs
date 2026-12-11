@@ -34,6 +34,12 @@ for(const [code,[cx,cy,width]] of Object.entries(variants)){
  });
  console.log(`${code}: ${items.length} parti`);
 }
+// AB 3000: versione lunga di AB 2000, mantenendo invariati braccioli e gambe.
+meshes['3000']=meshes['2000'].map(part=>{
+ let min=Infinity,max=-Infinity;for(let i=0;i<part.p.length;i+=3){min=Math.min(min,part.p[i]);max=Math.max(max,part.p[i]);}
+ const narrow=max-min<.25,side=(min+max)/2>=0?1:-1;
+ return {...part,p:part.p.map((v,i)=>i%3===0?Math.round((narrow?v+side*.195:v*(2/1.61))*100000)/100000:v)};
+});
 fs.writeFileSync(new URL('./straight-meshes.json',import.meta.url),JSON.stringify(meshes));
 // Elementi curvi e tavolini: le parti sono individuate dalla posizione nella
 // tavola CAD. La forma della seduta e i bordi non sono approssimati.

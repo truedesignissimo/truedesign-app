@@ -34,7 +34,7 @@ export default forwardRef<CompositionEditorHandle,Props>(function CompositionEdi
  useImperativeHandle(ref,()=>({dropCatalog:(code,x,y)=>{if(!inside(x,y))return false;onInsert(code,dropSlot(x));return true;}}));
 
  return <section className={styles.editor} aria-label="Editor 2D della composizione">
-  <header className={styles.heading}><div><h2>La tua composizione <span>{config.modules.length} moduli</span></h2><p>Vista frontale 2D. Trascina i moduli per spostarli; usa + per aggiungerne uno.</p></div><div className={styles.history}><button onClick={onUndo} disabled={!canUndo} aria-label="Annulla ultima modifica">↶</button><button onClick={onRedo} disabled={!canRedo} aria-label="Ripeti modifica">↷</button></div></header>
+  <header className={styles.heading}><div><h2>La tua composizione <span>{config.modules.length} moduli</span></h2><p>Vista frontale 2D. Trascina i moduli per spostarli; usa + per aggiungerne uno.</p></div></header>
   <div className={styles.toolbar}><span>{selected?`LN ${selected.code} · posizione ${selectedIndex+1}`:'Seleziona un modulo per modificarlo.'}</span><div><button disabled={!selected||selectedIndex===0} onClick={()=>selected&&onMove(selected.id,selectedIndex-1)}>Sposta a sinistra</button><button disabled={!selected||selectedIndex===rows.length-1} onClick={()=>selected&&onMove(selected.id,selectedIndex+2)}>Sposta a destra</button><button className={styles.remove} disabled={!selected} onClick={()=>selected&&onRemove(selected.id)}>Rimuovi</button></div></div>
   <div className={styles.scroll} ref={scroll}>
    <div ref={canvas} className={styles.canvas} style={{width,height:drawingPixels+170}}

@@ -4,7 +4,8 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {CATALOG,PRODUCT,isAttachment,type Kind} from './catalog';
 import {addPiece,bounds,changeSlot,compatibleHosts,duplicatePiece,initialPieces,readSaved,removePiece,rotatePiece,type Piece,type Result} from './domain';
-import {randomExample} from './examples';
+import {examples} from './examples';
+import {createExampleCycle} from '../example-cycle';
 import type {ViewerHandle} from './viewer';
 import axonometric from './data/axonometric-solid.json';
 import PlanEditor from './plan-editor';
@@ -12,13 +13,14 @@ import styles from './millepiedi.module.css';
 import SoftFinishesControl,{DEFAULT_SOFT_FINISHES,type SoftFinishes} from '../soft-finishes';
 const Viewer=dynamic(()=>import('./viewer'),{ssr:false,loading:()=> <p className={styles.loading}>Preparazione vista 3D…</p>});
 const STORAGE='true-millepiedi-structural-v1';
+const examplesByComposition=new Map(examples.map(({pieces})=>[JSON.stringify(pieces),pieces]));
 const cm=(m:number)=>Math.round(m*100).toLocaleString('it-IT');
 export default function Configurator(){
  const [pieces,setPieces]=useState<Piece[]>(initialPieces),[selected,setSelected]=useState<string|null>(null),[filter,setFilter]=useState('seat'),[message,setMessage]=useState(''),[ready,setReady]=useState(false),[revision,setRevision]=useState(0),[quick,setQuick]=useState<string|null>(null),[quick3d,setQuick3d]=useState<"2d"|"3d"|null>(null);
  const [finishes,setFinishes]=useState<SoftFinishes>({...DEFAULT_SOFT_FINISHES,fabric:'#3e445f'});
  const viewer=useRef<ViewerHandle>(null),dialog=useRef<HTMLDialogElement>(null),latest=useRef(pieces);latest.current=pieces;
  const history=useRef<{past:Piece[][];future:Piece[][]}>({past:[],future:[]}),previewStart=useRef<Piece[]|null>(null);
- const lastExample=useRef<number|null>(1);
+ const cycle=useRef<ReturnType<typeof createExampleCycle<string>>|null>(null);
  const touchDrag=useRef<{code:string;x:number;y:number;moved:boolean}|null>(null),suppressClick=useRef(false);
  const chosen=pieces.find(p=>p.id===selected),hostId=chosen?.hostId??chosen?.id,quickPiece=pieces.find(p=>p.id===quick);
  const total=pieces.length?bounds(pieces):{width:0,depth:0,height:0};
@@ -39,8 +41,14 @@ export default function Configurator(){
  }
  function duplicate(id:string){const newId=crypto.randomUUID();if(apply(duplicatePiece(pieces,id,newId))){setSelected(newId);setQuick(null);}}
  function remove(id:string){commit(removePiece(pieces,id));setQuick(null);setMessage('Elemento rimosso.');}
- function clearComposition(){commit([]);setSelected(null);setQuick(null);setQuick3d(null);setMessage('Composizione svuotata. Puoi annullare questa operazione.');}
- function loadExample(){const example=randomExample(lastExample.current);lastExample.current=example.number;commit(example.pieces);setSelected(null);setQuick(null);setQuick3d(null);setMessage(`Esempio ${example.number} caricato. Puoi modificarlo o annullare.`);requestAnimationFrame(()=>viewer.current?.fit());}
+ function clearComposition(){commit([]);setSelected(null);setQuick(null);setQuick3d(null);setMessage('Composizione svuotata.');}
+ function loadExample(){
+  const visible=JSON.stringify(pieces);
+  const next=cycle.current??=createExampleCycle([...examplesByComposition.keys()],visible);
+  const example=examplesByComposition.get(next(visible))!;
+  commit(example.map(p=>({...p})));
+  setSelected(null);setQuick(null);setQuick3d(null);setMessage('');requestAnimationFrame(()=>viewer.current?.fit());
+ }
  function undo(){const p=history.current.past.pop();if(!p)return;history.current.future.push(pieces);setPieces(p);setRevision(n=>n+1);setMessage('Ultima modifica annullata.');}
  function redo(){const p=history.current.future.pop();if(!p)return;history.current.past.push(pieces);setPieces(p);setRevision(n=>n+1);setMessage('Modifica ripristinata.');}
  function openQuick(id:string){setMessage('');setSelected(id);setQuick3d('2d');}
@@ -56,7 +64,7 @@ export default function Configurator(){
      const compatible=!isAttachment(p)||compatibleHosts(pieces,p.code).length>0;return <button key={p.code} className={styles.card} aria-label={`Aggiungi MP ${p.code}, ${p.name}`} draggable={compatible} onDragStart={e=>{e.dataTransfer.setData('application/x-millepiedi',p.code);e.dataTransfer.effectAllowed='copy';}} onPointerDown={e=>{if(e.pointerType==='touch'&&compatible){touchDrag.current={code:p.code,x:e.clientX,y:e.clientY,moved:false};e.currentTarget.setPointerCapture(e.pointerId);}}} onPointerMove={e=>{const d=touchDrag.current;if(d&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>8)d.moved=true;}} onPointerCancel={()=>{touchDrag.current=null;}} onPointerUp={e=>{const d=touchDrag.current;touchDrag.current=null;if(!d?.moved)return;suppressClick.current=true;const target=document.elementFromPoint(e.clientX,e.clientY),plan=target?.closest('svg[aria-label="Composizione Millepiedi in pianta"]') as SVGSVGElement|null,stage=target?.closest('section[aria-label="Millepiedi in 3D"]');if(plan){const pt=plan.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const matrix=plan.getScreenCTM();if(matrix){const q=pt.matrixTransform(matrix.inverse());add(d.code,{x:q.x,z:q.y});}}else if(stage){const q=viewer.current?.point(e.clientX,e.clientY);if(q)add(d.code,q);}else setMessage('Trascina il modulo sulla pianta o sul 3D.');}} onClick={()=>{if(suppressClick.current){suppressClick.current=false;return;}add(p.code);}} title={!compatible?'Aggiungi prima una seduta compatibile':p.name}><div className={styles.cardVisual}><img src={(axonometric as Record<string,string>)[p.code]} alt="" draggable={false}/></div><strong>MP {p.code}</strong><span>{p.name}</span></button>;})}</div>
     <p className={styles.catalogHint}>{filter==='back'?'Gli schienali da 120 e 180 cm si applicano a sedute dritte della stessa lunghezza.':filter==='tables'?'I tavolini centrali occupano un posto da 60 cm. I laterali si fissano ai lati delle sedute dritte.':'Gli elementi modulari si agganciano sui connettori compatibili. Le panche autonome si posizionano liberamente.'}</p>
    </section>
-   <section className={styles.composition} aria-label="Editor composizione Millepiedi"><div className={styles.sectionHeading}><div><h2>La tua composizione</h2><p>{pieces.filter(p=>!p.hostId).length} elementi · {pieces.filter(p=>p.hostId).length} accessori</p></div><div className={styles.history}><button onClick={loadExample}>Carica un esempio casuale</button><button disabled={!pieces.length} onClick={clearComposition}>Nuova composizione</button><button disabled={!history.current.past.length} onClick={undo} aria-label="Annulla ultima modifica">↶</button><button disabled={!history.current.future.length} onClick={redo} aria-label="Ripeti modifica">↷</button></div></div>
+   <section className={styles.composition} aria-label="Editor composizione Millepiedi"><div className={styles.sectionHeading}><div><h2>La tua composizione</h2><p>{pieces.filter(p=>!p.hostId).length} elementi · {pieces.filter(p=>p.hostId).length} accessori</p></div><div className={styles.history}><button onClick={loadExample}>Carica un esempio casuale</button><button disabled={!pieces.length} onClick={clearComposition}>Nuova composizione</button></div></div>
     <div className={styles.selection}>{chosen?<><strong>MP {chosen.code}</strong><span>{PRODUCT[chosen.code].name}</span><div><button onClick={()=>openQuick(chosen.id)}>Modifica</button>{positionControl(chosen)}<button onClick={()=>duplicate(chosen.id)}>Duplica</button><button onClick={()=>remove(chosen.id)}>Rimuovi</button></div></>:<span>Seleziona un elemento nel 2D o nel 3D per modificarlo.</span>}</div>
     <PlanEditor pieces={pieces} selected={selected} finishes={finishes} onSelect={setSelected} onEdit={openQuick} onPreview={next=>{previewStart.current??=latest.current;setPieces(next);}} onCommit={commit} onAdd={add} onMessage={setMessage}/>
     {quick3d==='2d'&&chosen&&<div className={styles.miniPlan} role="toolbar" aria-label={`Modifica 2D MP ${chosen.code}`}><button aria-label="Ruota a sinistra" onClick={()=>apply(rotatePiece(pieces,chosen.id,-1))}>↺</button><button aria-label="Ruota a destra" onClick={()=>apply(rotatePiece(pieces,chosen.id,1))}>↻</button><button aria-label="Duplica" onClick={()=>{duplicate(chosen.id);setQuick3d(null);}}><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="8" y="7" width="11" height="12" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></svg></button><button aria-label="Elimina" onClick={()=>{remove(chosen.id);setQuick3d(null);}}><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 3v7m4-7v7"/></svg></button><button aria-label="Chiudi" onClick={()=>setQuick3d(null)}>⌃</button></div>}

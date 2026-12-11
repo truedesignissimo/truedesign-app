@@ -4,4 +4,9 @@
 @media(max-width:600px){.header{padding:0 20px;height:72px;gap:24px;font-size:14px}.header img{width:56px}.content{padding:40px 20px 56px}.products{grid-template-columns:1fr;margin-top:32px}.visual{height:260px}.details h2{font-size:26px}.footer{padding:20px}.intro p{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.page *{transition:none!important}}
 .footer{text-align:center}
-.millepiedi{width:100%;height:100%;display:flex;align-items:center;gap:12px;padding:24px 0}.millepiedi svg:first-child{width:52%;height:100%}.millepiedi svg:last-child{width:43%;height:100%}
+
+/* Tono su tono ispirato alle palette CMF True: terra, legno e sfumature naturali. */
+.products{gap:28px}.product{border:0}.visual{height:auto;aspect-ratio:1/1;align-items:center;padding:11%;border-radius:16px;background:var(--surface);transition:background 180ms}.visual svg{width:100%;height:100%;overflow:visible}.visual polygon{stroke:var(--stroke);stroke-width:.007;vector-effect:non-scaling-stroke;stroke-width:.65}.light{fill:var(--light)}.mid{fill:var(--mid)}.ink{fill:var(--ink)}
+.linea{--surface:#dce1d4;--light:#b7c3ad;--mid:#99aa91;--ink:#687c65;--stroke:#677960}.millepiedi{--surface:#e8ddd0;--light:#d0b59f;--mid:#bb967d;--ink:#886e5e;--stroke:#826a5d}.code{--surface:#dce0df;--light:#b0c1c1;--mid:#95a8a9;--ink:#728889;--stroke:#6f8384}.abisko{--surface:#e8ded6;--light:#d3b8a7;--mid:#c29e8b;--ink:#8f7164;--stroke:#8d7165}
+.details{padding-top:20px}.action{gap:14px}.product:hover .visual{background:var(--surface);filter:brightness(.97)}.meta{border-bottom:1px solid #d5d9cd}
+@media(max-width:600px){.visual{height:auto;aspect-ratio:1/1}.details h2{font-size:26px}}

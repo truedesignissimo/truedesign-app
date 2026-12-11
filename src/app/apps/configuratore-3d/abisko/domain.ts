@@ -4,7 +4,7 @@ import supportData from './supports.json';
 export type Point={x:number;z:number};
 export type Piece=Point&{id:string;code:string;rotation:number;hostId?:string;foot?:number};
 export const CATALOG=[
- {code:'1000',name:'Poltrona indipendente'},{code:'2000',name:'Divano indipendente'},
+ {code:'1000',name:'Poltrona indipendente'},{code:'2000',name:'Divano indipendente 2 posti'},{code:'3000',name:'Divano indipendente 3 posti'},
  {code:'3P00',name:'Panca'},{code:'5P0R',name:'Pouf'},
  {code:'1L00',name:'Poltrona sinistra'},{code:'1C00',name:'Poltrona centrale'},{code:'1R00',name:'Poltrona destra'},
  {code:'L140',name:'Divano sinistro 140'},{code:'C140',name:'Divano centrale 140'},{code:'R140',name:'Divano destro 140'},

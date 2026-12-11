@@ -12,6 +12,6 @@ export const CONFIGURABLE_PRODUCTS=[{
  url:'/apps/configuratore-3d/code',
 },{
  slug:'abisko',name:'Abisko',designer:'Claesson Koivisto Rune',
- description:'Sedute modulari e tavolini',moduleCount:30,
+ description:'Sedute modulari e tavolini',moduleCount:31,
  url:'/apps/configuratore-3d/abisko',
 }] as const;
