@@ -1305,9 +1305,11 @@
     flex-direction: column;
   }
 
-  .intro .viste {
+  .comandiAdmin {
     width: 100%;
   }
+
+  .comandiAdmin .viste { flex: 1; }
 
   .vista {
     flex: 1 1 auto;
@@ -1323,4 +1325,124 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+.percorso, .percorso a {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-height: 44px;
+  gap: 8px;
+  font-size: .9375rem;
+  overflow-wrap: anywhere;
+}
+
+.percorso a, .cartella {
+  color: inherit;
+  text-decoration: none;
+}
+
+.percorso a:hover, .cartella:hover .nomeCartella {
+  color: var(--accento);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.tutte { margin-left: auto; }
+
+.cartelle {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px clamp(16px, 2vw, 32px);
+  margin-top: 16px;
+}
+
+.cartella {
+  display: grid;
+  align-items: baseline;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px 8px;
+}
+
+.copertina {
+  grid-column: 1 / -1;
+  width: 100%;
+  aspect-ratio: 5 / 4;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--materia);
+}
+
+.copertina img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.nomeCartella {
+  font-size: clamp(1.25rem, 2vw, 2rem);
+  font-weight: 500;
+  letter-spacing: -.035em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.numeroFoto {
+  font-size: .875rem;
+  color: #615e58;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .copertina img { transition: transform 260ms ease; }
+  .cartella:hover img { transform: scale(1.025); }
+}
+
+@media (max-width: 760px) {
+  .cartelle { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .copertina { aspect-ratio: 3 / 2; }
+}
+
+.destinazione {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 12px;
+  font-size: .9375rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.destinazione input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accento);
+}
+
+.destinazione:last-of-type { margin-bottom: 12px; }
+
+.comandiAdmin {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+}
+
+.aggiungiFoto {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: var(--inchiostro);
+  background: var(--materia);
+  transition: background 180ms ease;
+}
+
+.aggiungiFoto:hover { background: var(--linea); }
+
+@media (max-width: 380px) {
+  .comandiAdmin { gap: 8px; }
+  .comandiAdmin .vista { padding: 0 5px; gap: 4px; }
 }

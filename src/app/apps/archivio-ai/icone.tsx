@@ -51,3 +51,11 @@ export const IconaEsterno = () => (
 export const IconaIngrandisci = () => (
   <svg {...base}><path d="M14 4h6v6M20 4l-6.5 6.5M10 20H4v-6M4 20l6.5-6.5" /></svg>
 );
+
+export const IconaAggiungiFoto = () => (
+  <svg {...base} width={24} height={24} aria-hidden="true">
+    <path d="M13 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7" />
+    <circle cx="8" cy="9" r="1.5" />
+    <path d="m3.5 17 4-4 3 3 5-5 4.5 4.5M19 2v6m-3-3h6" />
+  </svg>
+);

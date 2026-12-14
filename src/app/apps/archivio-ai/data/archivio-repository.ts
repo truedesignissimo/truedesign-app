@@ -1,3 +1,4 @@
+import { cartelleVisibili, type Categoria, type Copertina } from "../domain/cartelle";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { radiciDiRicerca, type Filtri } from "../domain/filtri";
 import type {
@@ -13,7 +14,6 @@ export const BUCKET = "archivio-immagini";
 export const PER_PAGINA = 48;
 const DURATA_LINK_SECONDI = 60 * 60;
 const BLOCCO_OPZIONI = 1000;
-const MAX_BLOCCHI_OPZIONI = 20;
 
 const COLONNE = [
   "id", "id_drive", "nome_file", "nome_shooting", "tipologia_shooting", "pertinente",
@@ -27,7 +27,7 @@ const COLONNE = [
   "created_at", "sopra_soglia", "visibile", "collezione_top",
 ].join(",");
 
-const COLONNE_OPZIONI = "collezione_top,nome_shooting,tipologie,colori,contesto,stato_revisione,sopra_soglia,visibile";
+const COLONNE_OPZIONI = "id,tipologia_shooting,anteprima_path,miniatura_path,collezione_top,nome_shooting,tipologie,colori,contesto,stato_revisione,sopra_soglia,visibile";
 
 /**
  * "admin" vede tutto e può fare la revisione; "utente" vede solo le foto visibili.
@@ -97,7 +97,7 @@ const perFrequenza = (conteggi: Map<string, number>) =>
 const alfabetico = (voci: Set<string>) => [...voci].sort((a, b) => a.localeCompare(b, "it", { sensitivity: "base" }));
 
 /** Valori disponibili nei filtri e numero di foto per vista, calcolati dalle righe dell'archivio. */
-export function calcolaOpzioni(righe: Riga[]): OpzioniFiltri {
+export function calcolaOpzioni(righe: Riga[], scelte: Copertina[] = []): OpzioniFiltri {
   const collezioni = new Set<string>();
   const shooting = new Set<string>();
   const contesti = new Set<string>();
@@ -121,6 +121,7 @@ export function calcolaOpzioni(righe: Riga[]): OpzioniFiltri {
   }
 
   return {
+    cartelle: cartelleVisibili(righe, scelte),
     collezioni: alfabetico(collezioni),
     shooting: alfabetico(shooting),
     tipologie: perFrequenza(tipologie),
@@ -152,7 +153,7 @@ export function creaArchivioRepository(supabase: SupabaseClient, ruolo: Ruolo = 
   };
 
   return {
-    async cerca(filtri: Filtri, pagina: number): Promise<RisultatoRicerca> {
+    async cerca(filtri: Filtri, pagina: number, categoria?: Categoria): Promise<RisultatoRicerca> {
       let query = supabase.from("archivio_immagini_ricerca").select(COLONNE, { count: "exact" });
 
       for (const parola of radiciDiRicerca(filtri.testo)) {
@@ -162,10 +163,11 @@ export function creaArchivioRepository(supabase: SupabaseClient, ruolo: Ruolo = 
       if (filtri.tipologia) query = query.contains("tipologie", [filtri.tipologia]);
       if (filtri.colore) query = query.contains("colori", [filtri.colore]);
       if (filtri.contesto) query = query.eq("contesto", filtri.contesto);
+      if (categoria) query = query.eq("tipologia_shooting", categoria);
       if (filtri.shooting) query = query.eq("nome_shooting", filtri.shooting);
 
       // Le viste di revisione valgono solo per gli admin: tutti gli altri vedono sempre e solo le foto visibili.
-      if (ruolo !== "admin" || filtri.vista === "visibili") query = query.eq("visibile", true);
+      if (categoria || ruolo !== "admin" || filtri.vista === "visibili") query = query.eq("visibile", true);
       if (ruolo === "admin" && filtri.vista === "nascoste") query = query.eq("stato_revisione", "nascosta");
       if (ruolo === "admin" && filtri.vista === "da-rivedere") {
         // Le più vicine alla soglia per prime: sono le più veloci da decidere.
@@ -186,18 +188,38 @@ export function creaArchivioRepository(supabase: SupabaseClient, ruolo: Ruolo = 
 
     async opzioni(): Promise<OpzioniFiltri> {
       const righe: Riga[] = [];
-      for (let blocco = 0; blocco < MAX_BLOCCHI_OPZIONI; blocco += 1) {
-        const inizio = blocco * BLOCCO_OPZIONI;
+      while (true) {
+        const inizio = righe.length;
         const risultato = await supabase
           .from("archivio_immagini")
-          .select(COLONNE_OPZIONI)
+          .select(COLONNE_OPZIONI, { count: "exact" })
           .order("id", { ascending: true })
           .range(inizio, inizio + BLOCCO_OPZIONI - 1);
         const parte = (esito(risultato, "Lettura dei filtri") as unknown as Riga[] | null) ?? [];
         righe.push(...parte);
-        if (parte.length < BLOCCO_OPZIONI) break;
+        if (risultato.count === null ? parte.length < BLOCCO_OPZIONI : righe.length >= risultato.count) break;
+        if (!parte.length) throw new Error("Archivio incompleto. Riprova.");
       }
-      return calcolaOpzioni(righe);
+      const scelte: Copertina[] = [];
+      while (true) {
+        const risultato = await supabase.from("archivio_copertine")
+          .select("categoria,cartella,immagine_id", { count: "exact" })
+          .order("categoria").order("cartella")
+          .range(scelte.length, scelte.length + BLOCCO_OPZIONI - 1);
+        if (risultato.error) {
+          return { ...calcolaOpzioni(righe), erroreCopertine: true };
+        }
+        scelte.push(...risultato.data);
+        if (!risultato.data.length || scelte.length >= (risultato.count ?? 0)) break;
+      }
+      return calcolaOpzioni(righe, scelte);
+    },
+
+    async salvaCopertine(scelte: Copertina[]): Promise<void> {
+      if (ruolo !== "admin") return soloLettura("Cambio copertina");
+      const risultato = await supabase.from("archivio_copertine")
+        .upsert(scelte, { onConflict: "categoria,cartella" });
+      esito(risultato, "Salvataggio copertina");
     },
 
     async prodotti(): Promise<ProdottoAddestrato[]> {
@@ -220,6 +242,16 @@ export function creaArchivioRepository(supabase: SupabaseClient, ruolo: Ruolo = 
         if (voce.path && voce.signedUrl && !voce.error) link[voce.path] = voce.signedUrl;
       }
       return link;
+    },
+
+    assegnaProdotto(immagine: ImmagineArchivio, scelta: ProdottoAddestrato): Promise<ImmagineArchivio> {
+      if (ruolo !== "admin") return soloLettura("Cambio prodotto");
+      return aggiorna(immagine.id, {
+        prodotto_principale: scelta.prodotto,
+        collezione_principale: scelta.collezione,
+        accuratezza_principale: 1,
+        ...(immagine.stato === "auto" && !immagine.visibile ? { stato_revisione: "approvata" } : {}),
+      }, "Cambio prodotto");
     },
 
     cambiaStato(id: number, stato: StatoRevisione): Promise<ImmagineArchivio> {

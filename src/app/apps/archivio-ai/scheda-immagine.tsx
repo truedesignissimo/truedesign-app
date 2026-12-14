@@ -1,5 +1,7 @@
 "use client";
 
+import { ImpostaCopertina } from "./copertina";
+import type { Copertina } from "./domain/cartelle";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ImmagineArchivio, ProdottoAddestrato, Riconoscimento, StatoRevisione } from "./data/tipi";
 import {
@@ -44,6 +46,8 @@ interface Props {
   onSuccessiva(): void;
   onChiudi(): void;
   onStato(nuovo: StatoRevisione, fatto: string): Promise<void>;
+  onCopertina(scelte: Copertina[]): Promise<void>;
+  onProdotto(prodotto: ProdottoAddestrato): Promise<void>;
   onCorreggi(collezione: string): Promise<void>;
   onRipristina(): Promise<void>;
   onScaricaLeggera(): Promise<void>;
@@ -123,6 +127,8 @@ export function SchedaImmagine({
   onSuccessiva,
   onChiudi,
   onStato,
+  onCopertina,
+  onProdotto,
   onCorreggi,
   onRipristina,
   onScaricaLeggera,
@@ -130,6 +136,8 @@ export function SchedaImmagine({
   const pannello = useRef<HTMLDivElement>(null);
   const [occupato, setOccupato] = useState("");
   const [errore, setErrore] = useState("");
+  const [modifica, setModifica] = useState(false);
+  const [nuovo, setNuovo] = useState("");
   const [sceltaProdotto, setSceltaProdotto] = useState("");
   const [grandeCaricata, setGrandeCaricata] = useState(false);
   const [ingrandita, setIngrandita] = useState(false);
@@ -150,6 +158,8 @@ export function SchedaImmagine({
   useEffect(() => {
     setErrore("");
     setSceltaProdotto("");
+    setModifica(false);
+    setNuovo("");
     setOccupato("");
     setGrandeCaricata(false);
     setZoom(false);
@@ -237,6 +247,8 @@ export function SchedaImmagine({
     }
   };
 
+  const prodottoScelto = prodotti.find((voce) => voce.prodotto === nuovo);
+  const assegnato = riconoscimentoTop(immagine).prodotto;
   const sceltaDiversa = Boolean(sceltaProdotto) && sceltaProdotto !== immagine.principale.collezione;
   const corretta = correttaAMano(immagine);
   const diversaDaAi = !uguali(immagine.principale, immagine.principaleAi) || !uguali(immagine.secondario, immagine.secondarioAi);
@@ -343,7 +355,7 @@ export function SchedaImmagine({
           </button>
         ) : null}
 
-        {errore ? <p className={styles.errore} role="alert">{errore}</p> : null}
+        {!modifica && errore ? <p className={styles.errore} role="alert">{errore}</p> : null}
       </section>
     </>
   ) : null;
@@ -402,6 +414,39 @@ export function SchedaImmagine({
               <IconaChiudi />
             </button>
           </div>
+
+          {admin && (
+            <div className={styles.correzione}>
+              <p className={styles.bloccoTesto}>Prodotto · {assegnato ?? "Non assegnato"}</p>
+              <button type="button" className={styles.bottone} aria-expanded={modifica}
+                disabled={Boolean(occupato)} onClick={() => { setNuovo(""); setModifica(!modifica); }}>
+                {modifica ? "Annulla" : "Cambia prodotto"}
+              </button>
+              {modifica && (prodotti.length ? (
+                <>
+                  <label className={styles.campo}>
+                    <span className={styles.campoEtichetta}>Nuovo prodotto</span>
+                    <select className={styles.selezione} value={nuovo} disabled={Boolean(occupato)}
+                      onChange={(evento) => setNuovo(evento.target.value)}>
+                      <option value="">Scegli un prodotto</option>
+                      {prodotti.map(({ prodotto }) => <option key={prodotto} value={prodotto}>{prodotto}</option>)}
+                    </select>
+                  </label>
+                  <button type="button" className={styles.bottone} data-tono="pieno"
+                    disabled={!prodottoScelto || nuovo === assegnato || Boolean(occupato)}
+                    onClick={() => prodottoScelto && esegui("prodotto", async () => {
+                      await onProdotto(prodottoScelto);
+                      if (idCorrente.current === immagine.id) setModifica(false);
+                    })}>
+                    {occupato === "prodotto" ? "Salvo…" : immagine.stato === "auto" && !immagine.visibile ? "Salva e approva" : "Salva prodotto"}
+                  </button>
+                </>
+              ) : <p role="status">Elenco prodotti non disponibile.</p>)}
+              {modifica && errore && <p className={styles.errore} role="alert">{errore}</p>}
+            </div>
+          )}
+
+          {admin && <ImpostaCopertina key={immagine.id} immagine={immagine} salva={onCopertina} />}
 
           {immagine.descrizione ? <p className={styles.schedaDescrizione}>{immagine.descrizione}</p> : null}
 

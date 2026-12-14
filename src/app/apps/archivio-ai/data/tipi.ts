@@ -51,6 +51,8 @@ export interface ConteggiViste {
 }
 
 export interface OpzioniFiltri {
+  erroreCopertine?: boolean;
+  cartelle: ReturnType<typeof import("../domain/cartelle").cartelleVisibili>;
   collezioni: string[];
   shooting: string[];
   tipologie: string[];

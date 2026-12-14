@@ -1,3 +1,4 @@
+import { cartelleDrive } from "./data/cartelle-drive";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase-server";
@@ -29,5 +30,5 @@ export default async function ArchivioAiPage() {
 
   const originaliDallApp = Boolean(process.env.ARCHIVIO_AI_ORIGINALI_URL?.trim() && process.env.ARCHIVIO_AI_SECRET?.trim());
 
-  return <ArchivioAi ruolo={profilo.is_admin ? "admin" : "utente"} originaliDallApp={originaliDallApp} />;
+  return <ArchivioAi drive={profilo.is_admin ? cartelleDrive : undefined} ruolo={profilo.is_admin ? "admin" : "utente"} originaliDallApp={originaliDallApp} />;
 }

@@ -266,3 +266,77 @@ describe("repository per un utente normale", () => {
     expect(chiamate).toEqual([]);
   });
 });
+
+describe("Navigazione per cartelle", () => {
+  it("conta solo foto visibili, separa shooting omonimi e mantiene le altre foto nel totale", () => {
+    const { cartelle, conteggi } = calcolaOpzioni([
+      { ...riga, visibile: false, anteprima_path: "privata" },
+      riga, riga,
+      { ...riga, tipologia_shooting: "Progetto" },
+      { ...riga, tipologia_shooting: "Ambientate" },
+    ]);
+    expect(conteggi.visibili).toBe(4);
+    expect(cartelle.map(({ nome, totale }) => [nome, totale])).toEqual([
+      ["Shooting", 2], ["Progetti", 1], ["Still Life", 0],
+    ]);
+    expect(cartelle[0].copertina).toBe(riga.anteprima_path);
+    expect(cartelle[0].gruppi).toEqual([{ nome: "Linate", totale: 2, copertina: riga.anteprima_path }]);
+    expect(cartelle[2]).toMatchObject({ copertina: null, gruppi: [] });
+  });
+
+  it("filtra prima della paginazione e lascia libera la ricerca globale", async () => {
+    const { supabase, chiamate } = clientFinto({ data: [], count: 0 });
+    const repo = creaArchivioRepository(supabase, "utente");
+    await repo.cerca({ ...FILTRI_VUOTI, shooting: "Linate" }, 1, "Progetto");
+    const prima = chiamate.slice(0, chiamate.findIndex(([nome]) => nome === "range"));
+    expect(prima).toContainEqual(["eq", "visibile", true]);
+    expect(prima).toContainEqual(["eq", "tipologia_shooting", "Progetto"]);
+    expect(prima).toContainEqual(["eq", "nome_shooting", "Linate"]);
+    chiamate.length = 0;
+    await repo.cerca({ ...FILTRI_VUOTI, testo: "Wing" }, 0);
+    expect(chiamate.filter(([nome]) => nome === "eq")).toEqual([["eq", "visibile", true]]);
+  });
+});
+
+describe("Assegnazione manuale del prodotto", () => {
+  const scelta = { prodotto: "Tod-Sgabello", collezione: "Tod" };
+
+  it("mantiene la foto nascosta e non scrive sui valori AI", async () => {
+    const { supabase, chiamate } = clientFinto({ data: riga, error: null });
+    await creaArchivioRepository(supabase, "admin").assegnaProdotto(
+      immagineDaRiga({ ...riga, stato_revisione: "nascosta", visibile: false }), scelta
+    );
+    expect(chiamate).toContainEqual(["update", {
+      prodotto_principale: scelta.prodotto, collezione_principale: scelta.collezione, accuratezza_principale: 1,
+    }]);
+  });
+
+  it("impedisce la modifica agli utenti", async () => {
+    const { supabase, chiamate } = clientFinto({});
+    await expect(creaArchivioRepository(supabase, "utente").assegnaProdotto(immagineDaRiga(riga), scelta)).rejects.toThrow("riservato");
+    expect(chiamate).toEqual([]);
+  });
+});
+
+describe("Copertine condivise", () => {
+  const scelte = [
+    { categoria: "Shooting" as const, cartella: "", immagine_id: 14 },
+    { categoria: "Shooting" as const, cartella: "Linate", immagine_id: 13 },
+  ];
+
+  it("sceglie categoria e cartella indipendentemente e ignora le foto nascoste", () => {
+    const foto = [riga, { ...riga, id: 13, anteprima_path: "gruppo" },
+      { ...riga, id: 14, anteprima_path: "categoria" }];
+    const [prima] = calcolaOpzioni(foto, scelte).cartelle;
+    expect(prima.copertina).toBe("categoria");
+    expect(prima.gruppi[0].copertina).toBe("gruppo");
+    foto[2].visibile = false;
+    expect(calcolaOpzioni(foto, scelte).cartelle[0].copertina).toBe(riga.anteprima_path);
+  });
+
+  it("vieta agli utenti di impostare copertine", async () => {
+    const { supabase, chiamate } = clientFinto({});
+    await expect(creaArchivioRepository(supabase, "utente").salvaCopertine(scelte)).rejects.toThrow("riservato");
+    expect(chiamate).toEqual([]);
+  });
+});

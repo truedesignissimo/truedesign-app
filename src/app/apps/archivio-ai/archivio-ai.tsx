@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { categoriaDaQuery, type Categoria } from "./domain/cartelle";
 import { createClient } from "@/lib/supabase-browser";
 import Brand from "../../_components/brand";
 import { creaArchivioRepository, PER_PAGINA, type ArchivioRepository, type Ruolo } from "./data/archivio-repository";
@@ -30,7 +31,7 @@ import {
   scaricaConRiprova,
   type VoceZip,
 } from "./domain/scarica";
-import { IconaCerca, IconaChiudi, IconaScarica, IconaSpunta } from "./icone";
+import { IconaAggiungiFoto, IconaCerca, IconaChiudi, IconaScarica, IconaSpunta } from "./icone";
 import { SchedaImmagine } from "./scheda-immagine";
 import styles from "./archivio-ai.module.css";
 
@@ -42,6 +43,7 @@ interface Props {
   /** Vero quando l'originale passa dall'app: senza, si apre il file su Drive e lo ZIP degli originali non c'è. */
   originaliDallApp: boolean;
   repository?: ArchivioRepository;
+  drive?: Record<Categoria | "archivio", string>;
 }
 
 const messaggioErrore = (errore: unknown) =>
@@ -60,7 +62,7 @@ const conteggioVista = (opzioni: OpzioniFiltri | null, vista: Vista): number | n
 
 const bytes = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
 
-export function ArchivioAi({ ruolo, originaliDallApp, repository: fornito }: Props) {
+export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito }: Props) {
   const repository = useMemo(() => fornito ?? creaArchivioRepository(createClient(), ruolo), [fornito, ruolo]);
   const admin = ruolo === "admin";
 
@@ -75,6 +77,7 @@ export function ArchivioAi({ ruolo, originaliDallApp, repository: fornito }: Pro
   const [caricaAltre, setCaricaAltre] = useState(false);
   const [link, setLink] = useState<Record<string, string>>({});
   const [caricate, setCaricate] = useState<Record<number, true>>({});
+  const [versioneCopertine, setVersioneCopertine] = useState(0);
   const [opzioni, setOpzioni] = useState<OpzioniFiltri | null>(null);
   const [prodotti, setProdotti] = useState<ProdottoAddestrato[]>([]);
   const [apertaId, setApertaId] = useState<number | null>(null);
@@ -88,12 +91,26 @@ export function ArchivioAi({ ruolo, originaliDallApp, repository: fornito }: Pro
   const ultimaAperta = useRef<number | null>(null);
   const annullaScarico = useRef<AbortController | null>(null);
 
+  const [categoria, setCategoria] = useState<Categoria>();
+  const [elenco, setElenco] = useState(false);
+  const [erroreCartelle, setErroreCartelle] = useState(false);
+  const cartella = opzioni?.cartelle.find((voce) => voce.id === categoria);
   const inRevisione = admin && filtri.vista !== "visibili";
+
+  const mostraFoto = elenco || inRevisione || contaFiltriAttivi(filtri) > 0;
+  const cartelle = mostraFoto ? undefined : cartella?.gruppi ?? opzioni?.cartelle;
 
   // I filtri iniziali arrivano dall'indirizzo, così una ricerca si può salvare o condividere.
   useEffect(() => {
+    const parametri = new URLSearchParams(window.location.search);
     const iniziali = filtriDaQuery(window.location.search);
     if (!admin) iniziali.vista = "visibili";
+    if (iniziali.vista === "visibili" && !iniziali.testo) {
+      const categoriaIniziale = categoriaDaQuery(parametri.get("cartella"));
+      if (categoriaIniziale) iniziali.shooting = parametri.get("shooting") ?? "";
+      setCategoria(categoriaIniziale);
+      setElenco(parametri.has("foto"));
+    }
     setFiltri(iniziali);
     setTesto(iniziali.testo);
     setAvviato(true);
@@ -102,19 +119,26 @@ export function ArchivioAi({ ruolo, originaliDallApp, repository: fornito }: Pro
   useEffect(() => {
     if (!avviato) return;
     let attivo = true;
-    repository.opzioni().then((valori) => { if (attivo) setOpzioni(valori); }).catch(() => undefined);
+    setErroreCartelle(false);
+    repository.opzioni().then((valori) => { if (attivo) setOpzioni(valori); }).catch(() => { if (attivo) setErroreCartelle(true); });
     repository.prodotti().then((valori) => { if (attivo) setProdotti(valori); }).catch(() => undefined);
     return () => { attivo = false; };
-  }, [avviato, repository]);
+  }, [avviato, repository, tentativo, versioneCopertine]);
 
   // La ricerca parte poco dopo l'ultima lettera, non a ogni tasto.
   useEffect(() => {
     if (!avviato) return;
     const attesa = window.setTimeout(() => {
+      if (testo.trim() && categoria) {
+        setCategoria(undefined);
+        setElenco(false);
+        setFiltri({ ...FILTRI_VUOTI, testo });
+        return;
+      }
       setFiltri((attuali) => (attuali.testo === testo ? attuali : { ...attuali, testo }));
     }, 300);
     return () => window.clearTimeout(attesa);
-  }, [avviato, testo]);
+  }, [avviato, testo, categoria]);
 
   const aggiungiLink = useCallback(async (percorsi: (string | null)[], numeroRichiesta?: number) => {
     const daChiedere = percorsi.filter((percorso): percorso is string => Boolean(percorso));
@@ -131,10 +155,18 @@ export function ArchivioAi({ ruolo, originaliDallApp, repository: fornito }: Pro
   useEffect(() => {
     if (!avviato) return;
     const numeroRichiesta = ++richiesta.current;
+    const parametri = new URLSearchParams(filtriInQuery(filtri));
+    if (categoria) parametri.set("cartella", categoria);
+    if (elenco) parametri.set("foto", "1");
+    window.history.replaceState(null, "", parametri.size ? `?${parametri}` : window.location.pathname);
+    if (!mostraFoto) {
+      if (cartelle) void aggiungiLink(cartelle.map((voce) => voce.copertina), numeroRichiesta);
+      return;
+    }
     setStato("carica");
     setErrore("");
 
-    repository.cerca(filtri, 0)
+    repository.cerca(filtri, 0, categoria)
       .then((risultato) => {
         if (numeroRichiesta !== richiesta.current) return;
         setImmagini(risultato.immagini);
@@ -150,17 +182,14 @@ export function ArchivioAi({ ruolo, originaliDallApp, repository: fornito }: Pro
         setErrore(messaggioErrore(problema));
         setStato("errore");
       });
-
-    const query = filtriInQuery(filtri);
-    window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
-  }, [avviato, filtri, repository, aggiungiLink, tentativo]);
+  }, [avviato, filtri, repository, aggiungiLink, tentativo, categoria, elenco, mostraFoto, cartelle]);
 
   const caricaPaginaSuccessiva = async () => {
     const numeroRichiesta = richiesta.current;
     setCaricaAltre(true);
     setAvviso("");
     try {
-      const risultato = await repository.cerca(filtri, pagina + 1);
+      const risultato = await repository.cerca(filtri, pagina + 1, categoria);
       if (numeroRichiesta !== richiesta.current) return;
       setImmagini((attuali) => {
         const presenti = new Set(attuali.map((immagine) => immagine.id));
@@ -358,6 +387,19 @@ export function ArchivioAi({ ruolo, originaliDallApp, repository: fornito }: Pro
     </label>
   );
 
+  const cambiaArea = (vista: Vista) => {
+    setCategoria(undefined);
+    setElenco(false);
+    setTesto("");
+    setFiltri({ ...FILTRI_VUOTI, vista });
+    setOpzioni(null);
+    setTentativo((n) => n + 1);
+  };
+
+  const ingresso = "/apps/archivio-ai";
+  const percorso = categoria ? `?cartella=${categoria}` : ingresso;
+  const tutte = categoria ? `${percorso}&foto=1` : "?foto=1";
+
   return (
     <main className={styles.pagina} data-selezione={quanteScelte > 0 ? "si" : "no"}>
       <header className={styles.testata}>
@@ -368,23 +410,32 @@ export function ArchivioAi({ ruolo, originaliDallApp, repository: fornito }: Pro
       <section className={styles.intro} aria-labelledby="archivio-ai-titolo">
         <div>
           <h1 id="archivio-ai-titolo" className={styles.titolo}>{inRevisione ? "Revisione" : "Archivio immagini"}</h1>
-          <p className={styles.sottotitolo}>
-            {inRevisione
-              ? "Le foto che l'AI non ha riconosciuto con sicurezza, e quelle nascoste. Conferma il prodotto, correggilo o nascondi la foto."
-              : "Le foto degli shooting True Design. Cerca, guarda in grande e scarica."}
-          </p>
+          {inRevisione && (
+            <p className={styles.sottotitolo}>
+              Le foto che l’AI non ha riconosciuto con sicurezza, e quelle nascoste. Conferma il prodotto, correggilo o nascondi la foto.
+            </p>
+          )}
         </div>
 
         {admin ? (
-          <div className={styles.viste} role="group" aria-label="Area">
-            <button type="button" className={styles.vista} aria-pressed={!inRevisione} onClick={() => cambia({ vista: "visibili" })}>
-              Archivio
-              {opzioni ? <span className={styles.vistaConteggio}>{numero(opzioni.conteggi.visibili)}</span> : null}
-            </button>
-            <button type="button" className={styles.vista} aria-pressed={inRevisione} onClick={() => { if (!inRevisione) cambia({ vista: "da-rivedere" }); }}>
-              Revisione
-              {opzioni ? <span className={styles.vistaConteggio}>{numero(opzioni.conteggi.daRivedere)}</span> : null}
-            </button>
+          <div className={styles.comandiAdmin}>
+            <div className={styles.viste} role="group" aria-label="Area">
+              <button type="button" className={styles.vista} aria-pressed={!inRevisione} onClick={() => { if (inRevisione) cambiaArea("visibili"); }}>
+                Archivio
+                {opzioni ? <span className={styles.vistaConteggio}>{numero(opzioni.conteggi.visibili)}</span> : null}
+              </button>
+              <button type="button" className={styles.vista} aria-pressed={inRevisione} onClick={() => { if (!inRevisione) cambiaArea("da-rivedere"); }}>
+                Revisione
+                {opzioni ? <span className={styles.vistaConteggio}>{numero(opzioni.conteggi.daRivedere)}</span> : null}
+              </button>
+            </div>
+            {drive && (
+              <a className={styles.aggiungiFoto} href={drive[categoria ?? "archivio"]}
+                target="_blank" rel="noopener noreferrer" aria-label="Aggiungi cartelle o foto in Drive"
+                title="Aggiungi cartelle o foto in Drive">
+                <IconaAggiungiFoto />
+              </a>
+            )}
           </div>
         ) : null}
       </section>
@@ -414,10 +465,49 @@ export function ArchivioAi({ ruolo, originaliDallApp, repository: fornito }: Pro
           {selezione("Tipologia", "tipologia", opzioni?.tipologie ?? [], "Tutte")}
           {selezione("Colore", "colore", opzioni?.colori ?? [], "Tutti")}
           {selezione("Ambiente", "contesto", opzioni?.contesti ?? [], "Tutti")}
-          {selezione("Shooting", "shooting", opzioni?.shooting ?? [], "Tutti")}
+          {selezione("Shooting", "shooting", cartella ? cartella.gruppi.map((gruppo) => gruppo.nome) : opzioni?.shooting ?? [], "Tutti")}
         </div>
+        {!inRevisione && (
+          <nav className={styles.percorso} aria-label="Percorso archivio">
+            {categoria || mostraFoto ? <a href={ingresso}>Archivio</a> : null}
+            {cartella && <>{"/"}{mostraFoto ? <a href={percorso}>{cartella.nome}</a> : <span>{cartella.nome}</span>}</>}
+            {mostraFoto && <>{"/"}<span>{filtri.testo ? "Risultati" : filtri.shooting || "Tutte le foto"}</span></>}
+            {(!mostraFoto || filtriAttivi > 0) && <a className={categoria || mostraFoto ? styles.tutte : undefined} href={tutte}>Tutte le foto <span aria-hidden="true">→</span></a>}
+            {!categoria && !mostraFoto && opzioni && (
+              <span className={styles.totale} style={{ marginLeft: "auto" }}>{foto(opzioni.conteggi.visibili)}</span>
+            )}
+          </nav>
+        )}
       </section>
 
+      {!mostraFoto && admin && opzioni?.erroreCopertine && (
+        <p role="status">Copertine personalizzate non disponibili. Sono mostrate quelle automatiche.</p>
+      )}
+      {!mostraFoto ? (
+        erroreCartelle ? <div className={styles.vuoto} role="alert">
+          <p>Impossibile caricare le cartelle.</p>
+          <button className={styles.bottone} onClick={() => setTentativo((n) => n + 1)}>Riprova</button>
+        </div> : !cartelle ? <p role="status">Caricamento cartelle…</p>
+        : !cartelle.length ? <p>{cartella?.totale ? "Nessuna sottocartella." : "Nessuna foto in questa cartella."}</p>
+        : <div className={styles.cartelle}>
+          {cartelle.map((voce) => {
+            const src = voce.copertina && link[voce.copertina];
+            const href = "id" in voce ? `?cartella=${voce.id}` : `${tutte}&shooting=${encodeURIComponent(voce.nome)}`;
+            return (
+              <a key={voce.nome} className={styles.cartella} href={href}>
+                <span className={styles.copertina}>
+                  {src && <img src={src} alt="" loading="lazy" onError={(evento) => {
+                    evento.currentTarget.hidden = true;
+                    rinnovaLink(voce.copertina);
+                  }} onLoad={(evento) => { evento.currentTarget.hidden = false; }} />}
+                </span>
+                <span className={styles.nomeCartella}>{voce.nome}</span>
+                <span className={styles.numeroFoto}>{foto(voce.totale)}</span>
+              </a>
+            );
+          })}
+        </div>
+      ) : <>
       <div className={styles.barra}>
         {inRevisione ? (
           <div className={styles.sottoviste} role="group" aria-label="Quali foto rivedere">
@@ -535,6 +625,8 @@ export function ArchivioAi({ ruolo, originaliDallApp, repository: fornito }: Pro
         </div>
       ) : null}
 
+      </>}
+
       {aperta ? (
         <SchedaImmagine
           immagine={aperta}
@@ -553,6 +645,11 @@ export function ArchivioAi({ ruolo, originaliDallApp, repository: fornito }: Pro
           onSuccessiva={() => vaiA(1)}
           onChiudi={chiudi}
           onStato={(nuovo, fatto) => revisiona(aperta, () => repository.cambiaStato(aperta.id, nuovo), fatto)}
+          onCopertina={async (scelte) => {
+            await repository.salvaCopertine(scelte);
+            setVersioneCopertine((v) => v + 1);
+          }}
+          onProdotto={(prodotto) => revisiona(aperta, () => repository.assegnaProdotto(aperta, prodotto), "Prodotto aggiornato")}
           onCorreggi={(collezione) => revisiona(aperta, () => repository.correggiCollezione(aperta.id, collezione), "Collezione corretta e foto approvata")}
           onRipristina={() => revisiona(aperta, () => repository.ripristinaAi(aperta), "Valori dell'AI ripristinati")}
           onScaricaLeggera={() => scaricaUnaLeggera(aperta)}
