@@ -35,3 +35,27 @@ export function cartelleVisibili(righe: Record<string, unknown>[], scelte: Coper
     return { ...cartella, id, gruppi: [...gruppi.values()].sort((a, b) => a.nome.localeCompare(b.nome, "it", { numeric: true })) };
   });
 }
+
+export type Ordine = "nome" | "nome-desc" | "recenti" | "precedenti";
+
+export function titoloCartella(nome: string) {
+  const match = nome.match(/^(.*?)\s*(?:[-–—_·]\s*|\s+)\(?(19\d{2}|20\d{2})\)?\s*$/);
+  return match && match[1].trim()
+    ? { titolo: match[1].trim(), anno: match[2] }
+    : { titolo: nome, anno: "" };
+}
+
+export function ordinaGruppi(gruppi: Gruppo[], ordine: Ordine) {
+  return [...gruppi].sort((a, b) => {
+    const primo = titoloCartella(a.nome);
+    const secondo = titoloCartella(b.nome);
+    if (ordine === "recenti" || ordine === "precedenti") {
+      if (!primo.anno && secondo.anno) return 1;
+      if (primo.anno && !secondo.anno) return -1;
+      const anni = Number(primo.anno) - Number(secondo.anno);
+      if (anni) return ordine === "recenti" ? -anni : anni;
+    }
+    const confronto = primo.titolo.localeCompare(secondo.titolo, "it", { numeric: true, sensitivity: "base" });
+    return (ordine === "nome-desc" ? -confronto : confronto) || Number(secondo.anno) - Number(primo.anno);
+  });
+}

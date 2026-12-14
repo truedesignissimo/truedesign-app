@@ -416,12 +416,13 @@ export function SchedaImmagine({
           </div>
 
           {admin && (
-            <div className={styles.correzione}>
+            <div className={styles.comandiFoto}>
               <p className={styles.bloccoTesto}>Prodotto · {assegnato ?? "Non assegnato"}</p>
               <button type="button" className={styles.bottone} aria-expanded={modifica}
                 disabled={Boolean(occupato)} onClick={() => { setNuovo(""); setModifica(!modifica); }}>
                 {modifica ? "Annulla" : "Cambia prodotto"}
               </button>
+              <ImpostaCopertina key={immagine.id} immagine={immagine} salva={onCopertina} />
               {modifica && (prodotti.length ? (
                 <>
                   <label className={styles.campo}>
@@ -445,8 +446,6 @@ export function SchedaImmagine({
               {modifica && errore && <p className={styles.errore} role="alert">{errore}</p>}
             </div>
           )}
-
-          {admin && <ImpostaCopertina key={immagine.id} immagine={immagine} salva={onCopertina} />}
 
           {immagine.descrizione ? <p className={styles.schedaDescrizione}>{immagine.descrizione}</p> : null}
 

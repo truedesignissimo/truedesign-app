@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { categoriaDaQuery, type Categoria } from "./domain/cartelle";
+import { categoriaDaQuery, ordinaGruppi, titoloCartella, type Categoria, type Ordine } from "./domain/cartelle";
 import { createClient } from "@/lib/supabase-browser";
 import Brand from "../../_components/brand";
 import { creaArchivioRepository, PER_PAGINA, type ArchivioRepository, type Ruolo } from "./data/archivio-repository";
@@ -31,7 +31,7 @@ import {
   scaricaConRiprova,
   type VoceZip,
 } from "./domain/scarica";
-import { IconaAggiungiFoto, IconaCerca, IconaChiudi, IconaScarica, IconaSpunta } from "./icone";
+import { IconaOrdine, IconaAggiungiFoto, IconaCerca, IconaChiudi, IconaScarica, IconaSpunta } from "./icone";
 import { SchedaImmagine } from "./scheda-immagine";
 import styles from "./archivio-ai.module.css";
 
@@ -91,6 +91,9 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
   const ultimaAperta = useRef<number | null>(null);
   const annullaScarico = useRef<AbortController | null>(null);
 
+  const [colonne, setColonne] = useState(3);
+  const [ordineGruppi, setOrdineGruppi] = useState<Ordine>("nome");
+  const [ordineFoto, setOrdineFoto] = useState<Ordine>("recenti");
   const [categoria, setCategoria] = useState<Categoria>();
   const [elenco, setElenco] = useState(false);
   const [erroreCartelle, setErroreCartelle] = useState(false);
@@ -99,6 +102,32 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
 
   const mostraFoto = elenco || inRevisione || contaFiltriAttivi(filtri) > 0;
   const cartelle = mostraFoto ? undefined : cartella?.gruppi ?? opzioni?.cartelle;
+
+  const ordine = mostraFoto ? ordineFoto : ordineGruppi;
+  const cambiaOrdine = mostraFoto ? setOrdineFoto : setOrdineGruppi;
+  const perNome = ordine === "nome" || ordine === "nome-desc";
+  const gruppiOrdinati = useMemo(() => cartella ? ordinaGruppi(cartella.gruppi, ordineGruppi) : null,
+    [cartella, ordineGruppi]);
+
+  useEffect(() => {
+    try {
+      const n = Number(localStorage.getItem("archivio-ai.colonne"));
+      if (Number.isInteger(n) && n >= 3 && n <= 6) setColonne(n);
+      for (const valore of ["nome", "nome-desc", "recenti", "precedenti"] as const) {
+        if (localStorage.getItem("archivio-ai.ordineFoto") === valore) setOrdineFoto(valore);
+        if (localStorage.getItem("archivio-ai.ordineGruppi") === valore) setOrdineGruppi(valore);
+      }
+    } catch { /* Preferenze facoltative. */ }
+  }, []);
+
+  useEffect(() => {
+    if (!avviato) return;
+    try {
+      localStorage.setItem("archivio-ai.colonne", String(colonne));
+      localStorage.setItem("archivio-ai.ordineFoto", ordineFoto);
+      localStorage.setItem("archivio-ai.ordineGruppi", ordineGruppi);
+    } catch { /* Il controllo resta utilizzabile anche senza memoria locale. */ }
+  }, [avviato, colonne, ordineFoto, ordineGruppi]);
 
   // I filtri iniziali arrivano dall'indirizzo, così una ricerca si può salvare o condividere.
   useEffect(() => {
@@ -166,7 +195,7 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
     setStato("carica");
     setErrore("");
 
-    repository.cerca(filtri, 0, categoria)
+    repository.cerca(filtri, 0, categoria, inRevisione ? undefined : ordineFoto)
       .then((risultato) => {
         if (numeroRichiesta !== richiesta.current) return;
         setImmagini(risultato.immagini);
@@ -182,14 +211,14 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
         setErrore(messaggioErrore(problema));
         setStato("errore");
       });
-  }, [avviato, filtri, repository, aggiungiLink, tentativo, categoria, elenco, mostraFoto, cartelle]);
+  }, [avviato, filtri, repository, aggiungiLink, tentativo, categoria, elenco, mostraFoto, cartelle, ordineFoto, inRevisione]);
 
   const caricaPaginaSuccessiva = async () => {
     const numeroRichiesta = richiesta.current;
     setCaricaAltre(true);
     setAvviso("");
     try {
-      const risultato = await repository.cerca(filtri, pagina + 1, categoria);
+      const risultato = await repository.cerca(filtri, pagina + 1, categoria, inRevisione ? undefined : ordineFoto);
       if (numeroRichiesta !== richiesta.current) return;
       setImmagini((attuali) => {
         const presenti = new Set(attuali.map((immagine) => immagine.id));
@@ -401,7 +430,7 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
   const tutte = categoria ? `${percorso}&foto=1` : "?foto=1";
 
   return (
-    <main className={styles.pagina} data-selezione={quanteScelte > 0 ? "si" : "no"}>
+    <main className={styles.pagina} data-colonne={colonne} data-selezione={quanteScelte > 0 ? "si" : "no"}>
       <header className={styles.testata}>
         <Brand context="Archivio immagini" />
         <a className={styles.linkWorkspace} href="/dashboard">Workspace</a>
@@ -471,7 +500,7 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
           <nav className={styles.percorso} aria-label="Percorso archivio">
             {categoria || mostraFoto ? <a href={ingresso}>Archivio</a> : null}
             {cartella && <>{"/"}{mostraFoto ? <a href={percorso}>{cartella.nome}</a> : <span>{cartella.nome}</span>}</>}
-            {mostraFoto && <>{"/"}<span>{filtri.testo ? "Risultati" : filtri.shooting || "Tutte le foto"}</span></>}
+            {mostraFoto && <>{"/"}<span>{filtri.testo ? "Risultati" : titoloCartella(filtri.shooting).titolo || "Tutte le foto"}</span></>}
             {(!mostraFoto || filtriAttivi > 0) && <a className={categoria || mostraFoto ? styles.tutte : undefined} href={tutte}>Tutte le foto <span aria-hidden="true">→</span></a>}
             {!categoria && !mostraFoto && opzioni && (
               <span className={styles.totale} style={{ marginLeft: "auto" }}>{foto(opzioni.conteggi.visibili)}</span>
@@ -479,6 +508,32 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
           </nav>
         )}
       </section>
+
+      {!inRevisione && (categoria || mostraFoto) && (
+        <div className={styles.visualizzazione}>
+          <div className={styles.ordine} role="group" aria-label="Ordina per">
+            <button type="button" aria-pressed={!perNome}
+              aria-label={ordine === "precedenti" ? "Data crescente" : "Data decrescente"}
+              title={ordine === "recenti" ? "Prima le meno recenti" : "Prima le più recenti"}
+              onClick={() => cambiaOrdine(ordine === "recenti" ? "precedenti" : "recenti")}>
+              <IconaOrdine data crescente={ordine === "precedenti"} />
+            </button>
+            <button type="button" aria-pressed={perNome}
+              aria-label={ordine === "nome-desc" ? "Nome decrescente" : "Nome crescente"}
+              title={ordine === "nome" ? "Nome da Z ad A" : "Nome da A a Z"}
+              onClick={() => cambiaOrdine(ordine === "nome" ? "nome-desc" : "nome")}>
+              <IconaOrdine data={false} crescente={ordine !== "nome-desc"} />
+            </button>
+          </div>
+          <label className={styles.zoomGriglia}>
+            <span aria-hidden="true">−</span>
+            <input type="range" min="0" max="3" step="1" value={6 - colonne}
+              aria-label="Dimensione miniature" aria-valuetext={["Piccola", "Media", "Grande", "Massima"][6 - colonne]}
+              onChange={(e) => setColonne(6 - e.target.valueAsNumber)} />
+            <span aria-hidden="true">+</span>
+          </label>
+        </div>
+      )}
 
       {!mostraFoto && admin && opzioni?.erroreCopertine && (
         <p role="status">Copertine personalizzate non disponibili. Sono mostrate quelle automatiche.</p>
@@ -489,8 +544,9 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
           <button className={styles.bottone} onClick={() => setTentativo((n) => n + 1)}>Riprova</button>
         </div> : !cartelle ? <p role="status">Caricamento cartelle…</p>
         : !cartelle.length ? <p>{cartella?.totale ? "Nessuna sottocartella." : "Nessuna foto in questa cartella."}</p>
-        : <div className={styles.cartelle}>
-          {cartelle.map((voce) => {
+        : <div className={cartella ? styles.gruppi : styles.cartelle}>
+          {(gruppiOrdinati ?? cartelle).map((voce) => {
+            const { titolo, anno } = titoloCartella(voce.nome);
             const src = voce.copertina && link[voce.copertina];
             const href = "id" in voce ? `?cartella=${voce.id}` : `${tutte}&shooting=${encodeURIComponent(voce.nome)}`;
             return (
@@ -501,8 +557,8 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
                     rinnovaLink(voce.copertina);
                   }} onLoad={(evento) => { evento.currentTarget.hidden = false; }} />}
                 </span>
-                <span className={styles.nomeCartella}>{voce.nome}</span>
-                <span className={styles.numeroFoto}>{foto(voce.totale)}</span>
+                <span className={styles.nomeCartella}>{titolo}</span>
+                <span className={styles.numeroFoto}>{anno && <>{anno} · </>}{foto(voce.totale)}</span>
               </a>
             );
           })}
@@ -548,7 +604,7 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
       ) : null}
 
       {stato === "carica" ? (
-        <ul className={styles.griglia} aria-hidden="true">
+        <ul className={styles.griglia} data-zoom={!inRevisione} aria-hidden="true">
           {Array.from({ length: 12 }, (_, indice) => (
             <li key={indice} className={styles.segnaposto}><span className={styles.segnapostoFoto} /><span className={styles.segnapostoRiga} /></li>
           ))}
@@ -566,7 +622,7 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
       ) : null}
 
       {stato === "pronto" && immagini.length > 0 ? (
-        <ul className={styles.griglia}>
+        <ul className={styles.griglia} data-zoom={!inRevisione}>
           {immagini.map((immagine) => {
             const top = riconoscimentoTop(immagine);
             const indirizzo = immagine.miniaturaPath ? link[immagine.miniaturaPath] : undefined;

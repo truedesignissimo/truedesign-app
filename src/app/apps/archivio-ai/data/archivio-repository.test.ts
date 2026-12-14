@@ -340,3 +340,18 @@ describe("Copertine condivise", () => {
     expect(chiamate).toEqual([]);
   });
 });
+
+it.each([
+  ["nome", "nome_file", true],
+  ["nome-desc", "nome_file", false],
+  ["recenti", "created_at", false],
+  ["precedenti", "created_at", true],
+] as const)("ordina le foto per %s prima della seconda pagina", async (ordine, colonna, ascending) => {
+  const { supabase, chiamate } = clientFinto({ data: [], count: 0 });
+  await creaArchivioRepository(supabase, "utente").cerca(FILTRI_VUOTI, 1, "Shooting", ordine);
+  expect(chiamate.slice(-3)).toEqual([
+    ["order", colonna, { ascending }],
+    ["order", "id", { ascending: false }],
+    ["range", PER_PAGINA, 2 * PER_PAGINA - 1],
+  ]);
+});

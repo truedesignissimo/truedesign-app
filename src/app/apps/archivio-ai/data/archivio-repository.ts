@@ -1,4 +1,4 @@
-import { cartelleVisibili, type Categoria, type Copertina } from "../domain/cartelle";
+import { cartelleVisibili, type Categoria, type Ordine, type Copertina } from "../domain/cartelle";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { radiciDiRicerca, type Filtri } from "../domain/filtri";
 import type {
@@ -153,7 +153,7 @@ export function creaArchivioRepository(supabase: SupabaseClient, ruolo: Ruolo = 
   };
 
   return {
-    async cerca(filtri: Filtri, pagina: number, categoria?: Categoria): Promise<RisultatoRicerca> {
+    async cerca(filtri: Filtri, pagina: number, categoria?: Categoria, ordine: Ordine = "recenti"): Promise<RisultatoRicerca> {
       let query = supabase.from("archivio_immagini_ricerca").select(COLONNE, { count: "exact" });
 
       for (const parola of radiciDiRicerca(filtri.testo)) {
@@ -178,8 +178,9 @@ export function creaArchivioRepository(supabase: SupabaseClient, ruolo: Ruolo = 
       }
 
       const inizio = Math.max(0, pagina) * PER_PAGINA;
+      const perNome = ordine === "nome" || ordine === "nome-desc";
       const risultato = await query
-        .order("created_at", { ascending: false })
+        .order(perNome ? "nome_file" : "created_at", { ascending: ordine === "nome" || ordine === "precedenti" })
         .order("id", { ascending: false })
         .range(inizio, inizio + PER_PAGINA - 1);
       const righe = esito(risultato, "Ricerca in archivio") as unknown as Riga[] | null;

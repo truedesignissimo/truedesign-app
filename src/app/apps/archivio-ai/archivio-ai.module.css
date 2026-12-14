@@ -424,7 +424,7 @@
   position: relative;
   display: block;
   overflow: hidden;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1;
   border-radius: 14px;
   background: var(--materia);
 }
@@ -503,7 +503,7 @@
 
 .segnapostoFoto {
   display: block;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1;
   border-radius: 14px;
   background: var(--materia);
   animation: respiro 1.4s ease-in-out infinite;
@@ -1446,3 +1446,177 @@
   .comandiAdmin { gap: 8px; }
   .comandiAdmin .vista { padding: 0 5px; gap: 4px; }
 }
+
+.visualizzazione, .ordine, .zoomGriglia {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.visualizzazione {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding-top: 12px;
+  margin-top: 8px;
+  border-top: 1px solid var(--linea);
+}
+
+.ordine { gap: 4px; }
+
+.ordine button {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #64615b;
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease;
+}
+
+.ordine button[aria-pressed="true"] {
+  color: var(--inchiostro);
+  background: var(--materia);
+  border-color: var(--linea);
+}
+
+.ordine button:hover { border-color: var(--linea-forte); }
+
+.zoomGriglia {
+  font-size: 1.25rem;
+  color: var(--inchiostro);
+}
+
+.zoomGriglia input {
+  width: clamp(112px, 12vw, 184px);
+  height: 44px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: ew-resize;
+  --bordo-zoom: #b7b4ad;
+}
+
+.pagina { --colonne: 3; }
+.pagina[data-colonne="4"] { --colonne: 4; }
+.pagina[data-colonne="5"] { --colonne: 5; }
+.pagina[data-colonne="6"] { --colonne: 6; }
+
+.gruppi, .griglia[data-zoom="true"] {
+  display: grid;
+  grid-template-columns: repeat(var(--colonne), minmax(0, 1fr));
+  column-gap: clamp(12px, 1.6vw, 24px);
+}
+
+.gruppi {
+  margin-top: 24px;
+  row-gap: 56px;
+}
+
+.gruppi .cartella {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  gap: 6px;
+  container-type: inline-size;
+}
+
+.gruppi .copertina { margin-bottom: 8px; }
+
+.gruppi .nomeCartella {
+  font-size: clamp(1rem, 7cqi, 1.75rem);
+}
+
+.gruppi .numeroFoto { font-size: clamp(.75rem, 5cqi, .875rem); }
+
+@media (max-width: 760px) {
+  .pagina { --colonne: 1; }
+  .pagina[data-colonne="4"] { --colonne: 2; }
+  .pagina[data-colonne="5"] { --colonne: 3; }
+  .pagina[data-colonne="6"] { --colonne: 4; }
+  .gruppi { row-gap: 40px; }
+  .gruppi .copertina { aspect-ratio: 5 / 4; }
+  .zoomGriglia { flex: 1; }
+  .zoomGriglia input { flex: 1; min-width: 80px; }
+  .gruppi, .griglia[data-zoom="true"] { column-gap: 10px; }
+  .gruppi .nomeCartella { font-size: clamp(.875rem, 8cqi, 1.5rem); }
+}
+
+.visualizzazione + .barra {
+  margin-top: 8px;
+  padding-bottom: 8px;
+}
+
+.visualizzazione + .barra + .griglia { margin-top: 24px; }
+
+.zoomGriglia input::-webkit-slider-runnable-track {
+  box-sizing: border-box;
+  height: 6px;
+  border-radius: 99px;
+  border: 1px solid var(--bordo-zoom);
+  background: var(--materia);
+}
+
+.zoomGriglia input::-moz-range-track {
+  box-sizing: border-box;
+  height: 6px;
+  border-radius: 99px;
+  border: 1px solid var(--bordo-zoom);
+  background: var(--materia);
+}
+
+.zoomGriglia input::-moz-range-progress {
+  box-sizing: border-box;
+  height: 6px;
+  border-radius: 99px;
+  border: 1px solid var(--bordo-zoom);
+  background: var(--materia);
+}
+
+.zoomGriglia input::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border: 1px solid var(--bordo-zoom);
+  background: var(--materia);
+  border-radius: 50%;
+}
+
+.zoomGriglia input::-moz-range-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--bordo-zoom);
+  background: var(--materia);
+  border-radius: 50%;
+}
+
+.zoomGriglia input:is(:hover, :focus-visible) { --bordo-zoom: #918e86; }
+
+.comandiFoto {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px 8px;
+}
+
+.comandiFoto > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.comandiFoto > button[aria-expanded] {
+  grid-column: auto;
+  padding: 6px 8px;
+  font-size: .84rem;
+  white-space: normal;
+  line-height: 1.15;
+}
+
+.comandiFoto > button[data-tono] { justify-self: start; }

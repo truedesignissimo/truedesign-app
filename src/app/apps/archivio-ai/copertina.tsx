@@ -35,7 +35,7 @@ export function ImpostaCopertina({ immagine, salva }: Props) {
   }
 
   return (
-    <div className={styles.correzione}>
+    <>
       <button type="button" className={styles.bottone} aria-expanded={aperto} disabled={occupato}
         onClick={() => { setAperto(!aperto); setCategoria(false); setCartella(false); setStato("pronto"); }}>
         {aperto ? "Annulla copertina" : "Imposta copertina"}
@@ -60,6 +60,6 @@ export function ImpostaCopertina({ immagine, salva }: Props) {
       )}
       {stato === "fatto" && <p role="status">Copertina aggiornata.</p>}
       {stato === "errore" && <p className={styles.errore} role="alert">Copertina non salvata. Riprova.</p>}
-    </div>
+    </>
   );
 }
