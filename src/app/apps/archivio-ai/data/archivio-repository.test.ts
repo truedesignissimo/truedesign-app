@@ -248,6 +248,7 @@ describe("repository per un utente normale", () => {
 
     expect(risultato.totale).toBe(1);
     expect(chiamate[0]).toEqual(["from", "archivio_immagini_ricerca"]);
+    expect(chiamate[1][1]).not.toMatch(/_ai|accuratezza|revisione|addestramento/);
     expect(chiamate).toContainEqual(["eq", "visibile", true]);
     expect(chiamate).toContainEqual(["eq", "collezione_top", "Wing"]);
     expect(chiamate).toContainEqual(["contains", "colori", ["beige"]]);
@@ -295,26 +296,6 @@ describe("Navigazione per cartelle", () => {
     chiamate.length = 0;
     await repo.cerca({ ...FILTRI_VUOTI, testo: "Wing" }, 0);
     expect(chiamate.filter(([nome]) => nome === "eq")).toEqual([["eq", "visibile", true]]);
-  });
-});
-
-describe("Assegnazione manuale del prodotto", () => {
-  const scelta = { prodotto: "Tod-Sgabello", collezione: "Tod" };
-
-  it("mantiene la foto nascosta e non scrive sui valori AI", async () => {
-    const { supabase, chiamate } = clientFinto({ data: riga, error: null });
-    await creaArchivioRepository(supabase, "admin").assegnaProdotto(
-      immagineDaRiga({ ...riga, stato_revisione: "nascosta", visibile: false }), scelta
-    );
-    expect(chiamate).toContainEqual(["update", {
-      prodotto_principale: scelta.prodotto, collezione_principale: scelta.collezione, accuratezza_principale: 1,
-    }]);
-  });
-
-  it("impedisce la modifica agli utenti", async () => {
-    const { supabase, chiamate } = clientFinto({});
-    await expect(creaArchivioRepository(supabase, "utente").assegnaProdotto(immagineDaRiga(riga), scelta)).rejects.toThrow("riservato");
-    expect(chiamate).toEqual([]);
   });
 });
 

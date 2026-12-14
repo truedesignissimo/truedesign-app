@@ -47,7 +47,6 @@ interface Props {
   onChiudi(): void;
   onStato(nuovo: StatoRevisione, fatto: string): Promise<void>;
   onCopertina(scelte: Copertina[]): Promise<void>;
-  onProdotto(prodotto: ProdottoAddestrato): Promise<void>;
   onCorreggi(collezione: string): Promise<void>;
   onRipristina(): Promise<void>;
   onScaricaLeggera(): Promise<void>;
@@ -128,7 +127,6 @@ export function SchedaImmagine({
   onChiudi,
   onStato,
   onCopertina,
-  onProdotto,
   onCorreggi,
   onRipristina,
   onScaricaLeggera,
@@ -136,8 +134,6 @@ export function SchedaImmagine({
   const pannello = useRef<HTMLDivElement>(null);
   const [occupato, setOccupato] = useState("");
   const [errore, setErrore] = useState("");
-  const [modifica, setModifica] = useState(false);
-  const [nuovo, setNuovo] = useState("");
   const [sceltaProdotto, setSceltaProdotto] = useState("");
   const [grandeCaricata, setGrandeCaricata] = useState(false);
   const [ingrandita, setIngrandita] = useState(false);
@@ -158,8 +154,6 @@ export function SchedaImmagine({
   useEffect(() => {
     setErrore("");
     setSceltaProdotto("");
-    setModifica(false);
-    setNuovo("");
     setOccupato("");
     setGrandeCaricata(false);
     setZoom(false);
@@ -247,7 +241,6 @@ export function SchedaImmagine({
     }
   };
 
-  const prodottoScelto = prodotti.find((voce) => voce.prodotto === nuovo);
   const assegnato = riconoscimentoTop(immagine).prodotto;
   const sceltaDiversa = Boolean(sceltaProdotto) && sceltaProdotto !== immagine.principale.collezione;
   const corretta = correttaAMano(immagine);
@@ -273,7 +266,7 @@ export function SchedaImmagine({
       <h3 className={styles.bloccoTitolo}>Scarica</h3>
       <div className={styles.azioni}>
         <a className={styles.bottone} data-tono="pieno" href={indirizzoOriginale(immagine.idDrive)} target="_blank" rel="noopener">
-          <IconaScarica />{originaliDallApp ? "Originale" : "Originale su Drive"}
+          <IconaScarica />{originaliDallApp || !admin ? "Originale" : "Originale su Drive"}
         </a>
         {immagine.anteprimaPath ? (
           <button type="button" className={styles.bottone} onClick={() => esegui("leggera", onScaricaLeggera)} disabled={Boolean(occupato)}>
@@ -281,9 +274,9 @@ export function SchedaImmagine({
           </button>
         ) : null}
       </div>
-      <p className={styles.nota}>
+      {admin && <p className={styles.nota}>
         L&rsquo;originale è il file a piena risoluzione{pesoOriginale ? ` (${pesoOriginale})` : ""}. La versione leggera è un JPEG da 1600 pixel, adatto a presentazioni ed email.
-      </p>
+      </p>}
       <label className={styles.sceltaRiga}>
         <input type="checkbox" checked={scelta} onChange={(evento) => onScelta(evento.target.checked)} />
         <span>Aggiungi alla selezione, per scaricare più foto insieme</span>
@@ -355,7 +348,7 @@ export function SchedaImmagine({
           </button>
         ) : null}
 
-        {!modifica && errore ? <p className={styles.errore} role="alert">{errore}</p> : null}
+        {errore ? <p className={styles.errore} role="alert">{errore}</p> : null}
       </section>
     </>
   ) : null;
@@ -416,40 +409,15 @@ export function SchedaImmagine({
           </div>
 
           {admin && (
-            <div className={styles.comandiFoto}>
+            <div className={styles.correzione}>
               <p className={styles.bloccoTesto}>Prodotto · {assegnato ?? "Non assegnato"}</p>
-              <button type="button" className={styles.bottone} aria-expanded={modifica}
-                disabled={Boolean(occupato)} onClick={() => { setNuovo(""); setModifica(!modifica); }}>
-                {modifica ? "Annulla" : "Cambia prodotto"}
-              </button>
               <ImpostaCopertina key={immagine.id} immagine={immagine} salva={onCopertina} />
-              {modifica && (prodotti.length ? (
-                <>
-                  <label className={styles.campo}>
-                    <span className={styles.campoEtichetta}>Nuovo prodotto</span>
-                    <select className={styles.selezione} value={nuovo} disabled={Boolean(occupato)}
-                      onChange={(evento) => setNuovo(evento.target.value)}>
-                      <option value="">Scegli un prodotto</option>
-                      {prodotti.map(({ prodotto }) => <option key={prodotto} value={prodotto}>{prodotto}</option>)}
-                    </select>
-                  </label>
-                  <button type="button" className={styles.bottone} data-tono="pieno"
-                    disabled={!prodottoScelto || nuovo === assegnato || Boolean(occupato)}
-                    onClick={() => prodottoScelto && esegui("prodotto", async () => {
-                      await onProdotto(prodottoScelto);
-                      if (idCorrente.current === immagine.id) setModifica(false);
-                    })}>
-                    {occupato === "prodotto" ? "Salvo…" : immagine.stato === "auto" && !immagine.visibile ? "Salva e approva" : "Salva prodotto"}
-                  </button>
-                </>
-              ) : <p role="status">Elenco prodotti non disponibile.</p>)}
-              {modifica && errore && <p className={styles.errore} role="alert">{errore}</p>}
             </div>
           )}
 
-          {immagine.descrizione ? <p className={styles.schedaDescrizione}>{immagine.descrizione}</p> : null}
+          {admin && immagine.descrizione ? <p className={styles.schedaDescrizione}>{immagine.descrizione}</p> : null}
 
-          {immagine.tipologie.length || immagine.colori.length || immagine.contesto ? (
+          {admin && (immagine.tipologie.length || immagine.colori.length || immagine.contesto) ? (
             <ul className={styles.etichette} aria-label="Caratteristiche">
               {immagine.contesto ? <li className={styles.etichetta}>{immagine.contesto}</li> : null}
               {immagine.tipologie.map((voce) => <li key={`t-${voce}`} className={styles.etichetta}>{voce}</li>)}
@@ -464,7 +432,7 @@ export function SchedaImmagine({
 
           {revisionePrima ? <>{bloccoProdotti}{bloccoScarica}</> : <>{bloccoScarica}{bloccoProdotti}</>}
 
-          <section className={styles.blocco} aria-label="Informazioni sul file">
+          {admin && <section className={styles.blocco} aria-label="Informazioni sul file">
             <h3 className={styles.bloccoTitolo}>Informazioni</h3>
             <dl className={styles.dettagli}>
               {dettagli.filter(([, valore]) => valore).map(([etichetta, valore]) => (
@@ -474,12 +442,10 @@ export function SchedaImmagine({
                 </div>
               ))}
             </dl>
-            {admin ? (
               <a className={styles.bottoneTesto} href={linkDrive(immagine.idDrive)} target="_blank" rel="noopener noreferrer">
                 Apri in Drive<IconaEsterno />
               </a>
-            ) : null}
-          </section>
+          </section>}
         </div>
 
         {ingrandita ? (

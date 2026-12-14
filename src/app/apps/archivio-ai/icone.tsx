@@ -62,16 +62,13 @@ export const IconaAggiungiFoto = () => (
 
 export function IconaOrdine({ data, crescente }: { data: boolean; crescente: boolean }) {
   return (
-    <svg {...base} width={34} height={22} viewBox="0 0 36 24">
+    <svg {...base} width={24} height={24}>
       {data ? (
-        <>
-          <rect x="2" y="5" width="18" height="16" rx="3" />
-          <path d="M7 3v4m8-4v4M2 10h18M7 14h1m3 0h1m3 0h1M7 17h1m3 0h1" />
-        </>
+        <path d="M13 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6M7 3v4m5-4v4M3 10h11M7 14h1m3 0h1m3 0h1M7 17h1m3 0h1" />
       ) : (
-        <path d="M2 19 7.5 5 13 19M4 14h7m4-2.5c1.5-2 6-2 6 1.5v6m0-5c-8-1-8 7 0 4" />
+        <path d="M2 20 7.5 5 13 20M4 15h7m4-1.5c1.5-2 6-2 6 1.5v5m0-4c-8-1-8 6 0 3" />
       )}
-      <path d={crescente ? "M30 19V5m-4 4 4-4 4 4" : "M30 5v14m-4-4 4 4 4-4"} />
+      <path d={crescente ? "M19 10V2m-3 3 3-3 3 3" : "M19 2v8m-3-3 3 3 3-3"} />
     </svg>
   );
 }

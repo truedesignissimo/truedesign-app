@@ -27,7 +27,9 @@ const COLONNE = [
   "created_at", "sopra_soglia", "visibile", "collezione_top",
 ].join(",");
 
-const COLONNE_OPZIONI = "id,tipologia_shooting,anteprima_path,miniatura_path,collezione_top,nome_shooting,tipologie,colori,contesto,stato_revisione,sopra_soglia,visibile";
+const COLONNE_UTENTE = "id,id_drive,nome_file,nome_shooting,tipologie,collezione_top,anteprima_path,miniatura_path,visibile";
+const COLONNE_OPZIONI = "id,tipologia_shooting,anteprima_path,miniatura_path,collezione_top,nome_shooting,tipologie,colori,contesto,visibile";
+const COLONNE_OPZIONI_ADMIN = COLONNE_OPZIONI + ",stato_revisione,sopra_soglia";
 
 /**
  * "admin" vede tutto e può fare la revisione; "utente" vede solo le foto visibili.
@@ -154,7 +156,7 @@ export function creaArchivioRepository(supabase: SupabaseClient, ruolo: Ruolo = 
 
   return {
     async cerca(filtri: Filtri, pagina: number, categoria?: Categoria, ordine: Ordine = "recenti"): Promise<RisultatoRicerca> {
-      let query = supabase.from("archivio_immagini_ricerca").select(COLONNE, { count: "exact" });
+      let query = supabase.from("archivio_immagini_ricerca").select(ruolo === "admin" ? COLONNE : COLONNE_UTENTE, { count: "exact" });
 
       for (const parola of radiciDiRicerca(filtri.testo)) {
         query = query.or(COLONNE_RICERCA.map((colonna) => `${colonna}.ilike.*${parola}*`).join(","));
@@ -193,7 +195,7 @@ export function creaArchivioRepository(supabase: SupabaseClient, ruolo: Ruolo = 
         const inizio = righe.length;
         const risultato = await supabase
           .from("archivio_immagini")
-          .select(COLONNE_OPZIONI, { count: "exact" })
+          .select(ruolo === "admin" ? COLONNE_OPZIONI_ADMIN : COLONNE_OPZIONI, { count: "exact" })
           .order("id", { ascending: true })
           .range(inizio, inizio + BLOCCO_OPZIONI - 1);
         const parte = (esito(risultato, "Lettura dei filtri") as unknown as Riga[] | null) ?? [];
@@ -243,16 +245,6 @@ export function creaArchivioRepository(supabase: SupabaseClient, ruolo: Ruolo = 
         if (voce.path && voce.signedUrl && !voce.error) link[voce.path] = voce.signedUrl;
       }
       return link;
-    },
-
-    assegnaProdotto(immagine: ImmagineArchivio, scelta: ProdottoAddestrato): Promise<ImmagineArchivio> {
-      if (ruolo !== "admin") return soloLettura("Cambio prodotto");
-      return aggiorna(immagine.id, {
-        prodotto_principale: scelta.prodotto,
-        collezione_principale: scelta.collezione,
-        accuratezza_principale: 1,
-        ...(immagine.stato === "auto" && !immagine.visibile ? { stato_revisione: "approvata" } : {}),
-      }, "Cambio prodotto");
     },
 
     cambiaStato(id: number, stato: StatoRevisione): Promise<ImmagineArchivio> {

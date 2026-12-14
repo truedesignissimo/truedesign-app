@@ -425,6 +425,19 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
     setTentativo((n) => n + 1);
   };
 
+  const riepilogo = (
+    <div className={styles.riepilogo}>
+      <p className={styles.totale} aria-live="polite">
+        {stato === "carica" ? "Ricerca in corso…" : stato === "errore" ? "" : foto(totale)}
+      </p>
+      {filtriAttivi > 0 ? (
+        <button type="button" className={styles.azzera} onClick={azzera} aria-label="Azzera filtri">
+          <span>Azzera filtri</span><IconaChiudi />
+        </button>
+      ) : null}
+    </div>
+  );
+
   const ingresso = "/apps/archivio-ai";
   const percorso = categoria ? `?cartella=${categoria}` : ingresso;
   const tutte = categoria ? `${percorso}&foto=1` : "?foto=1";
@@ -497,43 +510,45 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
           {selezione("Shooting", "shooting", cartella ? cartella.gruppi.map((gruppo) => gruppo.nome) : opzioni?.shooting ?? [], "Tutti")}
         </div>
         {!inRevisione && (
-          <nav className={styles.percorso} aria-label="Percorso archivio">
-            {categoria || mostraFoto ? <a href={ingresso}>Archivio</a> : null}
-            {cartella && <>{"/"}{mostraFoto ? <a href={percorso}>{cartella.nome}</a> : <span>{cartella.nome}</span>}</>}
-            {mostraFoto && <>{"/"}<span>{filtri.testo ? "Risultati" : titoloCartella(filtri.shooting).titolo || "Tutte le foto"}</span></>}
-            {(!mostraFoto || filtriAttivi > 0) && <a className={categoria || mostraFoto ? styles.tutte : undefined} href={tutte}>Tutte le foto <span aria-hidden="true">→</span></a>}
+          <div className={styles.barraArchivio}>
+            {(categoria || mostraFoto) && <nav className={styles.percorso} aria-label="Percorso archivio">
+              <a href={ingresso}>Archivio</a>
+              {cartella && <>{"/"}{mostraFoto ? <a href={percorso}>{cartella.nome}</a> : <span>{cartella.nome}</span>}</>}
+              {mostraFoto && <>{"/"}<span>{filtri.testo ? "Risultati" : titoloCartella(filtri.shooting).titolo || "Tutte le foto"}</span></>}
+            </nav>}
+            {(!mostraFoto || filtriAttivi > 0) && <a className={styles.tutte} href={tutte}>Tutte le foto <span aria-hidden="true">→</span></a>}
             {!categoria && !mostraFoto && opzioni && (
               <span className={styles.totale} style={{ marginLeft: "auto" }}>{foto(opzioni.conteggi.visibili)}</span>
             )}
-          </nav>
+            {(categoria || mostraFoto) && (
+              <div className={styles.visualizzazione}>
+                <div className={styles.ordine} role="group" aria-label="Ordina per">
+                  <button type="button" aria-pressed={!perNome}
+                    aria-label={ordine === "precedenti" ? "Data crescente" : "Data decrescente"}
+                    title={ordine === "recenti" ? "Prima le meno recenti" : "Prima le più recenti"}
+                    onClick={() => cambiaOrdine(ordine === "recenti" ? "precedenti" : "recenti")}>
+                    <IconaOrdine data crescente={ordine === "precedenti"} />
+                  </button>
+                  <button type="button" aria-pressed={perNome}
+                    aria-label={ordine === "nome-desc" ? "Nome decrescente" : "Nome crescente"}
+                    title={ordine === "nome" ? "Nome da Z ad A" : "Nome da A a Z"}
+                    onClick={() => cambiaOrdine(ordine === "nome" ? "nome-desc" : "nome")}>
+                    <IconaOrdine data={false} crescente={ordine !== "nome-desc"} />
+                  </button>
+                </div>
+                <label className={styles.zoomGriglia}>
+                  <span aria-hidden="true">−</span>
+                  <input type="range" min="0" max="3" step="1" value={6 - colonne}
+                    aria-label="Dimensione miniature" aria-valuetext={["Piccola", "Media", "Grande", "Massima"][6 - colonne]}
+                    onChange={(e) => setColonne(6 - e.target.valueAsNumber)} />
+                  <span aria-hidden="true">+</span>
+                </label>
+              </div>
+            )}
+            {mostraFoto && riepilogo}
+          </div>
         )}
       </section>
-
-      {!inRevisione && (categoria || mostraFoto) && (
-        <div className={styles.visualizzazione}>
-          <div className={styles.ordine} role="group" aria-label="Ordina per">
-            <button type="button" aria-pressed={!perNome}
-              aria-label={ordine === "precedenti" ? "Data crescente" : "Data decrescente"}
-              title={ordine === "recenti" ? "Prima le meno recenti" : "Prima le più recenti"}
-              onClick={() => cambiaOrdine(ordine === "recenti" ? "precedenti" : "recenti")}>
-              <IconaOrdine data crescente={ordine === "precedenti"} />
-            </button>
-            <button type="button" aria-pressed={perNome}
-              aria-label={ordine === "nome-desc" ? "Nome decrescente" : "Nome crescente"}
-              title={ordine === "nome" ? "Nome da Z ad A" : "Nome da A a Z"}
-              onClick={() => cambiaOrdine(ordine === "nome" ? "nome-desc" : "nome")}>
-              <IconaOrdine data={false} crescente={ordine !== "nome-desc"} />
-            </button>
-          </div>
-          <label className={styles.zoomGriglia}>
-            <span aria-hidden="true">−</span>
-            <input type="range" min="0" max="3" step="1" value={6 - colonne}
-              aria-label="Dimensione miniature" aria-valuetext={["Piccola", "Media", "Grande", "Massima"][6 - colonne]}
-              onChange={(e) => setColonne(6 - e.target.valueAsNumber)} />
-            <span aria-hidden="true">+</span>
-          </label>
-        </div>
-      )}
 
       {!mostraFoto && admin && opzioni?.erroreCopertine && (
         <p role="status">Copertine personalizzate non disponibili. Sono mostrate quelle automatiche.</p>
@@ -564,8 +579,8 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
           })}
         </div>
       ) : <>
-      <div className={styles.barra}>
-        {inRevisione ? (
+      {inRevisione && (
+        <div className={styles.barra}>
           <div className={styles.sottoviste} role="group" aria-label="Quali foto rivedere">
             {VISTE_REVISIONE.map((vista) => {
               const conteggio = conteggioVista(opzioni, vista.id);
@@ -583,22 +598,14 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
               );
             })}
           </div>
-        ) : null}
-
-        <div className={styles.riepilogo}>
-          <p className={styles.totale} aria-live="polite">
-            {stato === "carica" ? "Ricerca in corso…" : stato === "errore" ? "" : foto(totale)}
-          </p>
-          {filtriAttivi > 0 ? (
-            <button type="button" className={styles.azzera} onClick={azzera}>Azzera filtri</button>
-          ) : null}
+          {riepilogo}
         </div>
-      </div>
+      )}
 
       {stato === "errore" ? (
         <div className={styles.vuoto} role="alert">
           <h2 className={styles.vuotoTitolo}>Non riesco a leggere l&rsquo;archivio</h2>
-          <p className={styles.vuotoTesto}>{errore}</p>
+          {admin && <p className={styles.vuotoTesto}>{errore}</p>}
           <button type="button" className={styles.bottone} onClick={() => setTentativo((attuale) => attuale + 1)}>Riprova</button>
         </div>
       ) : null}
@@ -626,7 +633,7 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
           {immagini.map((immagine) => {
             const top = riconoscimentoTop(immagine);
             const indirizzo = immagine.miniaturaPath ? link[immagine.miniaturaPath] : undefined;
-            const nome = top.collezione ?? "Senza collezione";
+            const nome = immagine.collezioneTop ?? top.collezione ?? "Senza collezione";
             const scelta = scelte.has(immagine.id);
             return (
               <li key={immagine.id} className={styles.carta} data-scelta={scelta ? "si" : "no"}>
@@ -705,7 +712,6 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
             await repository.salvaCopertine(scelte);
             setVersioneCopertine((v) => v + 1);
           }}
-          onProdotto={(prodotto) => revisiona(aperta, () => repository.assegnaProdotto(aperta, prodotto), "Prodotto aggiornato")}
           onCorreggi={(collezione) => revisiona(aperta, () => repository.correggiCollezione(aperta.id, collezione), "Collezione corretta e foto approvata")}
           onRipristina={() => revisiona(aperta, () => repository.ripristinaAi(aperta), "Valori dell'AI ripristinati")}
           onScaricaLeggera={() => scaricaUnaLeggera(aperta)}
