@@ -124,6 +124,7 @@ describe("calcolaOpzioni", () => {
       { collezione_top: "Tod", nome_shooting: "Milano 26", tipologie: ["sedia"], colori: ["nero"], contesto: "Indoor", stato_revisione: "auto", sopra_soglia: true, visibile: true },
     ]);
 
+    expect(opzioni.collezioniVisibili).toEqual(["Tod", "Wing"]);
     expect(opzioni.collezioni).toEqual(["abisko", "Tod", "Wing"]);
     expect(opzioni.shooting).toEqual(["Linate", "Milano 26"]);
     expect(opzioni.contesti).toEqual(["Indoor", "Outdoor"]);

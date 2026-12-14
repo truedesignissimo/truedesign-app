@@ -1368,7 +1368,7 @@
 
 .cartelle {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 40px clamp(16px, 2vw, 32px);
   margin-top: 16px;
 }
@@ -1630,4 +1630,83 @@
   .visualizzazione { grid-column: 1 / -1; }
   .barraArchivio .riepilogo { grid-column: 1 / -1; }
   .percorso { white-space: normal; flex-wrap: wrap; }
+}
+
+.cartelle .copertina { aspect-ratio: 2 / 1; }
+
+.perProdotto {
+  margin-top: clamp(32px, 4vw, 56px);
+  padding-top: 20px;
+  border-top: 1px solid var(--linea);
+}
+
+.testaProdotti {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.testaProdotti h2 {
+  margin: 0 auto 0 0;
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  font-weight: 500;
+  letter-spacing: -.035em;
+  line-height: 1.15;
+}
+
+.scorrimentoProdotti {
+  overflow-x: auto;
+  margin-top: 12px;
+  padding-bottom: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--linea-forte) transparent;
+}
+
+.nomiProdotti {
+  display: flex;
+  align-items: center;
+  width: max-content;
+}
+
+.nomiProdotti a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--inchiostro);
+  text-decoration: none;
+  font-size: clamp(1rem, 1.35vw, 1.25rem);
+  letter-spacing: -.02em;
+}
+
+.nomiProdotti a + a::before {
+  content: "";
+  margin: 0 clamp(16px, 1.8vw, 28px);
+  height: 1em;
+  width: 1px;
+  background: var(--linea-forte);
+}
+
+.nomiProdotti a:hover {
+  color: var(--accento);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.nomiProdotti a:focus-visible { outline-offset: -2px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .scorrimentoProdotti { scroll-behavior: smooth; }
+}
+
+@media (max-width: 760px) {
+  .cartelle .copertina { aspect-ratio: 16 / 9; }
+  .comandiAdmin { gap: 8px; }
+  .comandiAdmin .vista { padding-inline: 6px; gap: 5px; }
+}
+
+@media (max-width: 380px) {
+  .comandiAdmin .vistaConteggio { display: none; }
+  .comandiAdmin .vista { padding-inline: 4px; }
+  .aggiungiFoto { flex-basis: 44px; height: 44px; }
 }

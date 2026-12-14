@@ -31,7 +31,8 @@ import {
   scaricaConRiprova,
   type VoceZip,
 } from "./domain/scarica";
-import { IconaOrdine, IconaAggiungiFoto, IconaCerca, IconaChiudi, IconaScarica, IconaSpunta } from "./icone";
+import { SfogliaProdotti } from "./sfoglia-prodotti";
+import { IconaAddestramento, IconaOrdine, IconaAggiungiFoto, IconaCerca, IconaChiudi, IconaScarica, IconaSpunta } from "./icone";
 import { SchedaImmagine } from "./scheda-immagine";
 import styles from "./archivio-ai.module.css";
 
@@ -43,7 +44,7 @@ interface Props {
   /** Vero quando l'originale passa dall'app: senza, si apre il file su Drive e lo ZIP degli originali non c'è. */
   originaliDallApp: boolean;
   repository?: ArchivioRepository;
-  drive?: Record<Categoria | "archivio", string>;
+  drive?: string;
 }
 
 const messaggioErrore = (errore: unknown) =>
@@ -101,7 +102,8 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
   const inRevisione = admin && filtri.vista !== "visibili";
 
   const mostraFoto = elenco || inRevisione || contaFiltriAttivi(filtri) > 0;
-  const cartelle = mostraFoto ? undefined : cartella?.gruppi ?? opzioni?.cartelle;
+  const principali = useMemo(() => opzioni?.cartelle.filter(({ id }) => id !== "Still-life"), [opzioni]);
+  const cartelle = mostraFoto ? undefined : cartella?.gruppi ?? principali;
 
   const ordine = mostraFoto ? ordineFoto : ordineGruppi;
   const cambiaOrdine = mostraFoto ? setOrdineFoto : setOrdineGruppi;
@@ -472,11 +474,16 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
               </button>
             </div>
             {drive && (
-              <a className={styles.aggiungiFoto} href={drive[categoria ?? "archivio"]}
-                target="_blank" rel="noopener noreferrer" aria-label="Aggiungi cartelle o foto in Drive"
-                title="Aggiungi cartelle o foto in Drive">
-                <IconaAggiungiFoto />
-              </a>
+              <>
+                <a className={styles.aggiungiFoto} href={drive} target="_blank" rel="noopener noreferrer"
+                  aria-label="Aggiungi file o cartelle" title="Aggiungi file o cartelle">
+                  <IconaAggiungiFoto />
+                </a>
+                <a className={styles.aggiungiFoto} href={drive} target="_blank" rel="noopener noreferrer"
+                  aria-label="Addestramento nuovi prodotti" title="Addestramento nuovi prodotti">
+                  <IconaAddestramento />
+                </a>
+              </>
             )}
           </div>
         ) : null}
@@ -514,7 +521,7 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
             {(categoria || mostraFoto) && <nav className={styles.percorso} aria-label="Percorso archivio">
               <a href={ingresso}>Archivio</a>
               {cartella && <>{"/"}{mostraFoto ? <a href={percorso}>{cartella.nome}</a> : <span>{cartella.nome}</span>}</>}
-              {mostraFoto && <>{"/"}<span>{filtri.testo ? "Risultati" : titoloCartella(filtri.shooting).titolo || "Tutte le foto"}</span></>}
+              {mostraFoto && <>{"/"}<span>{filtri.testo ? "Risultati" : titoloCartella(filtri.shooting).titolo || filtri.collezione || "Tutte le foto"}</span></>}
             </nav>}
             {(!mostraFoto || filtriAttivi > 0) && <a className={styles.tutte} href={tutte}>Tutte le foto <span aria-hidden="true">→</span></a>}
             {!categoria && !mostraFoto && opzioni && (
@@ -689,6 +696,10 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
       ) : null}
 
       </>}
+
+      {!categoria && !mostraFoto && !erroreCartelle && opzioni?.collezioniVisibili.length ? (
+        <SfogliaProdotti nomi={opzioni.collezioniVisibili} />
+      ) : null}
 
       {aperta ? (
         <SchedaImmagine

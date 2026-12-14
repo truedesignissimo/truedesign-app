@@ -72,3 +72,10 @@ export function IconaOrdine({ data, crescente }: { data: boolean; crescente: boo
     </svg>
   );
 }
+
+export const IconaAddestramento = () => (
+  <svg {...base} width={24} height={24}>
+    <path d="m3 9 8-4 3 1.5M3 9v9l8 4 8-4v-6m-16-3 8 4 5-2.5M11 13v9" />
+    <path d="M19 1.5c.5 3 1.4 4 4 4.5-2.6.5-3.5 1.5-4 4.5-.5-3-1.4-4-4-4.5 2.6-.5 3.5-1.5 4-4.5Z" />
+  </svg>
+);

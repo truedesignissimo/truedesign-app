@@ -100,6 +100,7 @@ const alfabetico = (voci: Set<string>) => [...voci].sort((a, b) => a.localeCompa
 
 /** Valori disponibili nei filtri e numero di foto per vista, calcolati dalle righe dell'archivio. */
 export function calcolaOpzioni(righe: Riga[], scelte: Copertina[] = []): OpzioniFiltri {
+  const collezioniVisibili = new Set<string>();
   const collezioni = new Set<string>();
   const shooting = new Set<string>();
   const contesti = new Set<string>();
@@ -109,7 +110,10 @@ export function calcolaOpzioni(righe: Riga[], scelte: Copertina[] = []): Opzioni
 
   for (const riga of righe) {
     const collezione = testo(riga.collezione_top);
-    if (collezione) collezioni.add(collezione);
+    if (collezione) {
+      collezioni.add(collezione);
+      if (riga.visibile === true) collezioniVisibili.add(collezione);
+    }
     const nomeShooting = testo(riga.nome_shooting);
     if (nomeShooting) shooting.add(nomeShooting);
     const contesto = testo(riga.contesto);
@@ -124,6 +128,7 @@ export function calcolaOpzioni(righe: Riga[], scelte: Copertina[] = []): Opzioni
 
   return {
     cartelle: cartelleVisibili(righe, scelte),
+    collezioniVisibili: alfabetico(collezioniVisibili),
     collezioni: alfabetico(collezioni),
     shooting: alfabetico(shooting),
     tipologie: perFrequenza(tipologie),
