@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Gestione } from "./gestione";
+import type { Album, Modifica } from "./domain/modifica";
+import type { cartelleDrive } from "./data/cartelle-drive";
 import { categoriaDaQuery, ordinaGruppi, titoloCartella, type Categoria, type Ordine } from "./domain/cartelle";
 import { createClient } from "@/lib/supabase-browser";
 import Brand from "../../_components/brand";
@@ -44,7 +47,8 @@ interface Props {
   /** Vero quando l'originale passa dall'app: senza, si apre il file su Drive e lo ZIP degli originali non c'è. */
   originaliDallApp: boolean;
   repository?: ArchivioRepository;
-  drive?: string;
+  drive?: typeof cartelleDrive;
+  salvaAction?: (input: Modifica) => Promise<string>;
 }
 
 const messaggioErrore = (errore: unknown) =>
@@ -63,8 +67,9 @@ const conteggioVista = (opzioni: OpzioniFiltri | null, vista: Vista): number | n
 
 const bytes = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
 
-export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito }: Props) {
+export function ArchivioAi({ ruolo, originaliDallApp, drive, salvaAction, repository: fornito }: Props) {
   const repository = useMemo(() => fornito ?? creaArchivioRepository(createClient(), ruolo), [fornito, ruolo]);
+  const [gestione, setGestione] = useState<Album | "guida">();
   const admin = ruolo === "admin";
 
   const [avviato, setAvviato] = useState(false);
@@ -475,11 +480,11 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
             </div>
             {drive && (
               <>
-                <a className={styles.aggiungiFoto} href={drive} target="_blank" rel="noopener noreferrer"
+                <button type="button" className={styles.aggiungiFoto} onClick={() => setGestione("guida")}
                   aria-label="Aggiungi file o cartelle" title="Aggiungi file o cartelle">
                   <IconaAggiungiFoto />
-                </a>
-                <a className={styles.aggiungiFoto} href={drive} target="_blank" rel="noopener noreferrer"
+                </button>
+                <a className={styles.aggiungiFoto} href={drive.addestramento} target="_blank" rel="noopener noreferrer"
                   aria-label="Addestramento nuovi prodotti" title="Addestramento nuovi prodotti">
                   <IconaAddestramento />
                 </a>
@@ -572,7 +577,8 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
             const src = voce.copertina && link[voce.copertina];
             const href = "id" in voce ? `?cartella=${voce.id}` : `${tutte}&shooting=${encodeURIComponent(voce.nome)}`;
             return (
-              <a key={voce.nome} className={styles.cartella} href={href}>
+              <div key={voce.nome} className={styles.album}>
+              <a className={styles.cartella} href={href}>
                 <span className={styles.copertina}>
                   {src && <img src={src} alt="" loading="lazy" onError={(evento) => {
                     evento.currentTarget.hidden = true;
@@ -582,6 +588,14 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
                 <span className={styles.nomeCartella}>{titolo}</span>
                 <span className={styles.numeroFoto}>{anno && <>{anno} · </>}{foto(voce.totale)}</span>
               </a>
+              {admin && salvaAction && (categoria === "Shooting" || categoria === "Progetto") &&
+                <button className={styles.matita} title="Modifica cartella" aria-label={`Modifica cartella ${voce.nome}`}
+                  onClick={() => setGestione({ categoria, nome: voce.nome })}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/>
+                  </svg>
+                </button>}
+              </div>
             );
           })}
         </div>
@@ -782,6 +796,13 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, repository: fornito
       ) : null}
 
       <p className={styles.avviso} role="status" aria-live="polite" data-visibile={avviso ? "si" : "no"} data-alto={quanteScelte > 0 ? "si" : "no"}>{avviso}</p>
+      {admin && drive && salvaAction && gestione && <Gestione album={gestione} foto={drive.foto}
+        salva={salvaAction} chiudi={() => setGestione(undefined)} fatto={(nuova) => {
+          setGestione(undefined);
+          setCategoria(nuova.categoria);
+          setVersioneCopertine((v) => v + 1);
+          setAvviso("Cartella aggiornata");
+        }} />}
     </main>
   );
 }

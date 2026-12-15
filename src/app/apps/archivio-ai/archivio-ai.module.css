@@ -1710,3 +1710,37 @@
   .comandiAdmin .vista { padding-inline: 4px; }
   .aggiungiFoto { flex-basis: 44px; height: 44px; }
 }
+
+.album { position: relative; min-width: 0; }
+.matita, .chiudiGestione {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--carta);
+  color: var(--inchiostro);
+  cursor: pointer;
+}
+.chiudiGestione { font-size: 24px; }
+.matita:hover, .chiudiGestione:hover { background: var(--materia); }
+.aggiungiFoto { cursor: pointer; }
+.gestione {
+  margin: auto;
+  width: min(440px, 92vw);
+  max-height: 90dvh;
+  border-radius: 22px;
+  padding: 0;
+  background: var(--carta);
+  color: var(--inchiostro);
+}
+.gestione::backdrop { background: rgb(29 29 31 / 40%); }
+.gestione > div, .gestione form { display: grid; gap: 18px; }
+.gestione > div { padding: clamp(20px, 5vw, 32px); }
+.gestione h2 { font-size: 1.4rem; letter-spacing: -.04em; font-weight: 500; padding-right: 32px; }
+.gestione input { background-image: none; padding-right: 14px; cursor: text; }
+.gestione small { color: var(--sfumato); font-size: .88rem; }
+.gestione label { font-size: .85rem; }

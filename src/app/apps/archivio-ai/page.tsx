@@ -1,3 +1,4 @@
+import { modificaCartella } from "./data/modifica";
 import { cartelleDrive } from "./data/cartelle-drive";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 // Tutti gli utenti approvati cercano e scaricano le foto visibili.
-// Chi ha il flag `is_admin` vede in più l'area di revisione: è l'unica cosa che distingue le due viste.
+// Chi ha il flag `is_admin` vede in più l'area di revisione e la gestione delle cartelle.
 export default async function ArchivioAiPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -30,5 +31,5 @@ export default async function ArchivioAiPage() {
 
   const originaliDallApp = Boolean(process.env.ARCHIVIO_AI_ORIGINALI_URL?.trim() && process.env.ARCHIVIO_AI_SECRET?.trim());
 
-  return <ArchivioAi drive={profilo.is_admin ? cartelleDrive : undefined} ruolo={profilo.is_admin ? "admin" : "utente"} originaliDallApp={originaliDallApp} />;
+  return <ArchivioAi salvaAction={profilo.is_admin ? modificaCartella : undefined} drive={profilo.is_admin ? cartelleDrive : undefined} ruolo={profilo.is_admin ? "admin" : "utente"} originaliDallApp={originaliDallApp} />;
 }
