@@ -15,7 +15,10 @@
   transition: color .2s;
 }
 .header[data-tone=dark] { color: white; }
-.header[data-zoom] { background:linear-gradient(#000c,#0009 70%,transparent); }
+.header[data-tone=dark]::before {
+  content:""; position:absolute; inset:0 0 -80% 0; pointer-events:none; z-index:-1;
+  background:linear-gradient(#000c, #0009 45%, transparent);
+}
 .header[data-workspace] { background:#f8f4ed; }
 .header :global(.brand-logo) { width: clamp(68px,8vw,134px); height:auto; transition:filter .2s; }
 .header[data-tone=dark] :global(.brand-logo) { filter: brightness(0) invert(1); }
@@ -51,6 +54,15 @@
 .mask > span { position:relative; white-space:nowrap; }
 .mask b { font-weight:inherit; }
 .title { opacity:0; color:inherit; font-size:min(6.2vw,15svh); bottom:22%; }
+.title::before {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse 80% 75% at 7% 40%, #100b05b3, #100b0590 48%, transparent 100%);
+  mask-image:linear-gradient(transparent,black 25% 72%,transparent);
+}
+.hero[data-tone=light] .title::before {
+  background:radial-gradient(ellipse 66% 52% at 19% 50%, #fff9 0%, #fff8 46%, transparent 100%);
+}
+.title { isolation:isolate; }
 .cue {
   position:absolute; left:var(--edge); bottom:4svh; color:white;
   display:flex; align-items:center; min-height:44px; gap:16px;
@@ -81,6 +93,7 @@
   .workspace { grid-template-columns:100%; padding:96px var(--edge) 48px; gap:40px; border-radius:24px 24px 0 0; }
   .copy h2 { font-size:12vw; }
   .title { font-size:9.68vw; }
+  .title::before { right:-35%; }
   .content > form { width:100%; }
   .actions a, .actions .logout { padding:0 9px; font-size:12px; }
   .actions, .actions nav { gap:4px; }

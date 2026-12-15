@@ -29,10 +29,7 @@ export default function HeroReveal() {
       function updateHeader() {
         const overApps = access.getBoundingClientRect().top <= header.offsetHeight / 2;
         header.toggleAttribute("data-workspace", overApps);
-        const progress = -root.getBoundingClientRect().top / (end() * home.reveal || 1);
-        header.toggleAttribute("data-zoom", !reduced && progress > .25 && progress < .94);
-        header.dataset.tone = overApps ? "light" :
-          reduced || progress >= .94 ? tone : "dark";
+        header.dataset.tone = overApps ? "light" : "dark";
       }
       ScrollTrigger.create({ start:0, end:"max", onUpdate:updateHeader, onRefresh:updateHeader });
       updateHeader();
