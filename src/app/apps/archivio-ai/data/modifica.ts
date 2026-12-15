@@ -2,16 +2,14 @@
 
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { coloriValidi } from "../domain/colori";
 import { destinazione, type Modifica } from "../domain/modifica";
 
 export async function modificaCartella(input: Modifica) {
   const nuova = destinazione(input);
   if (!nuova) return "Controlla nome, anno e categoria.";
-  const client = await createClient();
-  const { data: { user } } = await client.auth.getUser();
-  if (!user) return "Accedi di nuovo.";
-  const { data } = await client.from("profiles").select("is_admin, approval_status").eq("id", user.id).maybeSingle();
-  if (!data?.is_admin || data.approval_status !== "approved") return "Accesso riservato agli amministratori.";
+  const accesso = await verificaAdmin();
+  if (accesso) return accesso;
 
   const origine = input.origine;
   if (origine.nome === nuova.nome && origine.categoria === nuova.categoria) return "";
@@ -41,4 +39,22 @@ export async function modificaCartella(input: Modifica) {
   if (!count) return "La cartella è cambiata. Ricarica la pagina.";
   if (copertina.data) await copertine().delete().match({ ...chiave, immagine_id: copertina.data.immagine_id });
   return "";
+}
+
+
+async function verificaAdmin() {
+  const client = await createClient();
+  const { data: { user } } = await client.auth.getUser();
+  if (!user) return "Accedi di nuovo.";
+  const { data } = await client.from("profiles").select("is_admin, approval_status").eq("id", user.id).maybeSingle();
+  if (!data?.is_admin || data.approval_status !== "approved") return "Accesso riservato agli amministratori.";
+}
+
+export async function cambiaColori(id: number, colori: string[]) {
+  if (!Number.isSafeInteger(id) || id < 1 || !coloriValidi(colori)) return "Selezione non valida.";
+  const accesso = await verificaAdmin();
+  if (accesso) return accesso;
+  const { error, count } = await createAdminClient().from("archivio_immagini")
+    .update({ colori }, { count: "exact" }).eq("id", id);
+  return error || count !== 1 ? "Colori non salvati. Riprova." : "";
 }

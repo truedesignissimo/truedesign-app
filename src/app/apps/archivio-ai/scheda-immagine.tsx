@@ -1,5 +1,6 @@
 "use client";
 
+import { ModificaColori } from "./colori";
 import { ImpostaCopertina } from "./copertina";
 import type { Copertina } from "./domain/cartelle";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -46,6 +47,7 @@ interface Props {
   onSuccessiva(): void;
   onChiudi(): void;
   onStato(nuovo: StatoRevisione, fatto: string): Promise<void>;
+  onColori?: (colori: string[]) => Promise<string>;
   onCopertina(scelte: Copertina[]): Promise<void>;
   onCorreggi(collezione: string): Promise<void>;
   onRipristina(): Promise<void>;
@@ -53,21 +55,6 @@ interface Props {
 }
 
 type StatoOriginale = { stato: "no" | "carica" | "pronto" | "errore"; indirizzo?: string };
-
-const COLORI: Record<string, string> = {
-  beige: "#d8c6a5",
-  marrone: "#7a5638",
-  rosso: "#a8483c",
-  bianco: "#f6f3ec",
-  grigio: "#9a9a96",
-  nero: "#1d1d1f",
-  blu: "#3f5873",
-  verde: "#5d7359",
-  giallo: "#d8ad55",
-  rosa: "#d9a9a0",
-  arancione: "#c9793f",
-  viola: "#6f5a7a",
-};
 
 const SOGLIA_TESTO = `${Math.round(SOGLIA * 100)}%`;
 
@@ -126,6 +113,7 @@ export function SchedaImmagine({
   onSuccessiva,
   onChiudi,
   onStato,
+  onColori,
   onCopertina,
   onCorreggi,
   onRipristina,
@@ -417,18 +405,14 @@ export function SchedaImmagine({
 
           {admin && immagine.descrizione ? <p className={styles.schedaDescrizione}>{immagine.descrizione}</p> : null}
 
-          {admin && (immagine.tipologie.length || immagine.colori.length || immagine.contesto) ? (
+          {admin && (immagine.tipologie.length || immagine.contesto) ? (
             <ul className={styles.etichette} aria-label="Caratteristiche">
               {immagine.contesto ? <li className={styles.etichetta}>{immagine.contesto}</li> : null}
-              {immagine.tipologie.map((voce) => <li key={`t-${voce}`} className={styles.etichetta}>{voce}</li>)}
-              {immagine.colori.map((voce) => (
-                <li key={`c-${voce}`} className={styles.etichetta}>
-                  <span className={styles.campione} style={{ background: COLORI[voce] ?? "linear-gradient(135deg, #d8ad55, #a8483c 50%, #3f5873)" }} aria-hidden="true" />
-                  {voce}
-                </li>
-              ))}
+              {immagine.tipologie.map((voce) => <li key={`t-${voce}`} className={styles.etichetta}>{voce.toLocaleUpperCase("it")}</li>)}
             </ul>
           ) : null}
+
+          {admin && <ModificaColori key={immagine.id} valori={immagine.colori} salva={onColori} />}
 
           {revisionePrima ? <>{bloccoProdotti}{bloccoScarica}</> : <>{bloccoScarica}{bloccoProdotti}</>}
 

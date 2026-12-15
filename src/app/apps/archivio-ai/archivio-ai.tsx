@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FiltroColore } from "./colori";
 import { Gestione } from "./gestione";
 import type { Album, Modifica } from "./domain/modifica";
 import type { cartelleDrive } from "./data/cartelle-drive";
 import { categoriaDaQuery, ordinaGruppi, titoloCartella, type Categoria, type Ordine } from "./domain/cartelle";
 import { createClient } from "@/lib/supabase-browser";
-import Brand from "../../_components/brand";
 import { creaArchivioRepository, PER_PAGINA, type ArchivioRepository, type Ruolo } from "./data/archivio-repository";
 import type { ImmagineArchivio, OpzioniFiltri, ProdottoAddestrato } from "./data/tipi";
 import {
@@ -48,6 +48,7 @@ interface Props {
   originaliDallApp: boolean;
   repository?: ArchivioRepository;
   drive?: typeof cartelleDrive;
+  coloriAction?: (id: number, colori: string[]) => Promise<string>;
   salvaAction?: (input: Modifica) => Promise<string>;
 }
 
@@ -67,7 +68,7 @@ const conteggioVista = (opzioni: OpzioniFiltri | null, vista: Vista): number | n
 
 const bytes = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
 
-export function ArchivioAi({ ruolo, originaliDallApp, drive, salvaAction, repository: fornito }: Props) {
+export function ArchivioAi({ ruolo, originaliDallApp, drive, coloriAction, salvaAction, repository: fornito }: Props) {
   const repository = useMemo(() => fornito ?? creaArchivioRepository(createClient(), ruolo), [fornito, ruolo]);
   const [gestione, setGestione] = useState<Album | "guida">();
   const admin = ruolo === "admin";
@@ -416,9 +417,9 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, salvaAction, reposi
         value={filtri[campo]}
         onChange={(evento) => cambia({ [campo]: evento.target.value })}
       >
-        <option value="">{tutte}</option>
-        {filtri[campo] && !voci.includes(filtri[campo]) ? <option value={filtri[campo]}>{filtri[campo]}</option> : null}
-        {voci.map((voce) => <option key={voce} value={voce}>{voce}</option>)}
+        <option value="">{campo === "tipologia" ? tutte.toUpperCase() : tutte}</option>
+        {filtri[campo] && !voci.includes(filtri[campo]) ? <option value={filtri[campo]}>{campo === "tipologia" ? filtri[campo].toLocaleUpperCase("it") : filtri[campo]}</option> : null}
+        {voci.map((voce) => <option key={voce} value={voce}>{campo === "tipologia" ? voce.toLocaleUpperCase("it") : voce}</option>)}
       </select>
     </label>
   );
@@ -452,7 +453,14 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, salvaAction, reposi
   return (
     <main className={styles.pagina} data-colonne={colonne} data-selezione={quanteScelte > 0 ? "si" : "no"}>
       <header className={styles.testata}>
-        <Brand context="Archivio immagini" />
+        <div className="brand">
+          <a href="/" aria-label="True Design, torna alla home">
+            <img className="brand-logo" src="/Assets/Logo%20True.png" alt="True Design" />
+          </a>
+          <a href={ingresso} className={styles.linkArchivio}>
+            <span className="brand-context">Archivio immagini</span>
+          </a>
+        </div>
         <a className={styles.linkWorkspace} href="/dashboard">Workspace</a>
       </header>
 
@@ -517,7 +525,7 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, salvaAction, reposi
         <div className={styles.filtri}>
           {selezione("Collezione", "collezione", opzioni?.collezioni ?? [], "Tutte")}
           {selezione("Tipologia", "tipologia", opzioni?.tipologie ?? [], "Tutte")}
-          {selezione("Colore", "colore", opzioni?.colori ?? [], "Tutti")}
+          <FiltroColore valori={opzioni?.colori ?? []} valore={filtri.colore} cambia={(colore) => cambia({ colore })} />
           {selezione("Ambiente", "contesto", opzioni?.contesti ?? [], "Tutti")}
           {selezione("Shooting", "shooting", cartella ? cartella.gruppi.map((gruppo) => gruppo.nome) : opzioni?.shooting ?? [], "Tutti")}
         </div>
@@ -733,6 +741,18 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, salvaAction, reposi
           onSuccessiva={() => vaiA(1)}
           onChiudi={chiudi}
           onStato={(nuovo, fatto) => revisiona(aperta, () => repository.cambiaStato(aperta.id, nuovo), fatto)}
+          onColori={admin && coloriAction ? async (colori) => {
+            const errore = await coloriAction(aperta.id, colori);
+            if (errore) return errore;
+            setImmagini(lista => lista.map(foto => foto.id === aperta.id ? { ...foto, colori } : foto));
+            setVersioneCopertine(v => v + 1);
+            if (filtri.colore && !colori.includes(filtri.colore)) {
+              chiudi();
+              setTentativo(v => v + 1);
+            }
+            setAvviso("Colori aggiornati");
+            return "";
+          } : undefined}
           onCopertina={async (scelte) => {
             await repository.salvaCopertine(scelte);
             setVersioneCopertine((v) => v + 1);

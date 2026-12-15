@@ -1744,3 +1744,58 @@
 .gestione input { background-image: none; padding-right: 14px; cursor: text; }
 .gestione small { color: var(--sfumato); font-size: .88rem; }
 .gestione label { font-size: .85rem; }
+
+.campoColori { position: relative; display: grid; gap: 6px; min-width: 0; }
+.campoColori .selezione span, .palette button, .grigliaColori button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pallino {
+  display: inline-block;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid var(--linea-forte);
+}
+.palette {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: max(100%, 150px);
+  z-index: 10;
+  max-height: min(45dvh, 360px);
+  overflow: auto;
+  padding: 5px;
+  background: var(--carta);
+  border-radius: 14px;
+  border: 1px solid var(--linea);
+  box-shadow: 0 8px 25px rgb(29 29 31 / 9%);
+}
+.palette button, .grigliaColori button {
+  cursor: pointer;
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 10px;
+  border-radius: 9px;
+  font-size: .88rem;
+}
+.palette button:hover, .grigliaColori button:hover { background: var(--materia); }
+.palette button[aria-pressed="true"], .grigliaColori button[aria-pressed="true"] { background: var(--materia); font-weight: 500; }
+.palette button[aria-pressed="true"]::after, .grigliaColori button[aria-pressed="true"]::after { content: "✓"; margin-left: auto; }
+.editorColori { display: grid; gap: 10px; margin-block: 14px; }
+.editorColori > button { justify-self: start; }
+.grigliaColori { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 4px; }
+
+.linkArchivio {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  text-decoration: none;
+}
+.linkArchivio:hover :global(.brand-context) { color: var(--inchiostro); }
+@media (max-width: 640px) {
+  .testata :global(.brand) { gap: 8px; }
+  .linkArchivio :global(.brand-context) { display: block; padding-left: 8px; font-size: .6rem; letter-spacing: .08em; }
+}
