@@ -2,10 +2,10 @@ import { createClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
 import Brand from "./_components/brand";
 import HomeLogin from "./_components/home-login";
-import HomeHeroSlideshow from "./_components/home-hero-slideshow";
-import HomeAppLink from "./_components/home-app-link";
-import HomeHeroActions from "./_components/home-hero-actions";
-import SignOutButton from "./dashboard/sign-out-button";
+import HomeHeader from "./_components/home/HomeHeader";
+import HeroReveal from "./_components/home/HeroReveal";
+import AppsGallery, { GalleryProgress } from "./_components/home/AppsGallery";
+import s from "./_components/home/home.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,7 @@ export default async function Home() {
     if (profile.is_admin) {
       const { data } = await admin
         .from("apps")
-        .select("id, name, url, display_order")
+        .select("id, name, description, visibility, url, display_order")
         .eq("is_active", true)
         .not("url", "is", null)
         .order("display_order", { ascending: true })
@@ -31,7 +31,7 @@ export default async function Home() {
     } else {
       const { data } = await admin
         .from("user_apps")
-        .select("apps(id, name, url, is_active, display_order)")
+        .select("apps(id, name, description, visibility, url, is_active, display_order)")
         .eq("user_id", user.id);
       workspaceApps = (data ?? [])
         .map((row: any) => row.apps)
@@ -42,63 +42,29 @@ export default async function Home() {
     }
   }
 
+  const approved = user && profile?.approval_status === "approved";
   return (
-    <main className="home-page">
-      <section className="home-hero" aria-labelledby="home-title">
-        <HomeHeroSlideshow />
-        <header className="home-header">
-          <Brand context="digital workspace" />
-          <div className="home-header-actions">
-            {user && profile?.is_admin && (
-              <a href="/admin" className="home-header-action home-header-action-primary">Console</a>
-            )}
-            {user ? (
-              <>
-                <a href="/dashboard" className="home-header-action">Le tue app</a>
-                <SignOutButton className="home-header-action home-header-button" redirectTo="/" label="Logout" />
-              </>
-            ) : null}
-          </div>
-        </header>
-
-        <div className="home-hero-copy">
-          <p className="home-kicker">Extraordinary. Everyday.</p>
-          <h1 id="home-title">Ideas,<br />made <em>real.</em></h1>
-          <HomeHeroActions isAuthenticated={Boolean(user)} />
-          <p>Strumenti digitali pensati da True per rendere straordinario il lavoro di ogni giorno.</p>
+    <main className={s.page}>
+      <HomeHeader signedIn={Boolean(user)} admin={Boolean(user && profile?.is_admin)} />
+      <HeroReveal />
+      <section id="accesso" data-gallery="" className={s.workspace} aria-labelledby="workspace-title">
+        <div className={s.copy}>
+          <p>Le tue app</p>
+          <h2 id="workspace-title">
+            {approved ? <>Il tuo spazio<br/>è pronto.</> : <>Ideas,<br/>made real.</>}
+          </h2>
+          {approved ? <>
+            <span>Usa subito le app.</span>
+            <GalleryProgress count={workspaceApps.length} />
+          </> : !user && <a href="/login">Accedi <span aria-hidden="true">↗</span></a>}
         </div>
-
-        {user && (
-          <a className="home-scroll-cue" href="#accesso" aria-label="Vai alle tue app">
-            <span>Le tue app</span><b>↓</b>
-          </a>
-        )}
-      </section>
-
-      <section id="accesso" className="home-login-section" aria-labelledby="home-login-title">
-        <div className="home-login-copy">
-          <p className="home-kicker">Your space</p>
-          <h2 id="home-login-title">Il tuo spazio<br /><em>è pronto.</em></h2>
-          <p className="home-workspace-claim">Usa subito le app.</p>
-        </div>
-        <div className="home-workspace-content">
-          {user && profile?.approval_status === "approved" ? (
-            <div className="home-workspace-apps" aria-label="Applicazioni disponibili">
-              {workspaceApps.map((app) => (
-                <HomeAppLink key={app.id} name={app.name} url={app.url} />
-              ))}
-              {workspaceApps.length === 0 && (
-                <div className="home-workspace-empty">Le app assegnate compariranno qui.</div>
-              )}
-            </div>
-          ) : (
-            <div className="home-login-panel">
-              <HomeLogin isAuthenticated={Boolean(user)} />
-            </div>
-          )}
+        <div className={s.content}>
+          {approved ? workspaceApps.length
+            ? <AppsGallery apps={workspaceApps} />
+            : <p>Le app assegnate compariranno qui.</p>
+            : <HomeLogin isAuthenticated={Boolean(user)} />}
         </div>
       </section>
-
       <footer className="home-footer">
         <Brand />
         <p>Extraordinary. Everyday.</p>
