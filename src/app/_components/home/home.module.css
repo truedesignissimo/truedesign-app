@@ -1,0 +1,91 @@
+.page {
+  --edge: 5vw;
+  color: #302515;
+  background: #f8f4ed;
+}
+.header {
+  position: fixed;
+  inset: 0 0 auto;
+  padding: clamp(16px,3svh,40px) var(--edge);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #302515;
+  transition: color .2s;
+}
+.header[data-tone=dark] { color: white; }
+.header[data-workspace] { background:#f8f4ed; }
+.header :global(.brand-logo) { width: clamp(68px,8vw,134px); height:auto; transition:filter .2s; }
+.header[data-tone=dark] :global(.brand-logo) { filter: brightness(0) invert(1); }
+.header :global(.brand-context) { display:none; }
+.actions, .actions nav { display:flex; align-items:center; gap:8px; margin:0; }
+.actions a, .actions .logout {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:44px; padding:0 20px; font:inherit; font-size:14px;
+  color:inherit; border:1px solid currentColor; border-radius:999px;
+  background:transparent; text-decoration:none; cursor:pointer;
+  transition: background-color .2s;
+}
+.actions nav a::after { display:none; }
+.actions a:hover, .actions .logout:hover { background:color-mix(in srgb,currentColor 15%, transparent); }
+.page :focus-visible { outline:3px solid currentColor; outline-offset:4px; }
+.hero {
+  height:calc(100svh + var(--travel));
+  margin-bottom:calc(-1 * var(--overlap));
+}
+.frame {
+  position:sticky; top:0; height:100svh; overflow:hidden;
+  isolation:isolate; background:black; color:white;
+}
+.hero[data-tone=light] .frame { color:black; }
+.photo { position:absolute; inset:0 0 -6%; }
+.mask, .title {
+  position:absolute; inset:0; display:flex; align-items:center;
+  padding:0 0 0 4.4vw; margin:0;
+  font:700 min(13.45vw,32svh)/.9 "Suisse Intl",Arial,sans-serif;
+  letter-spacing:-.04em;
+}
+.mask { background:black; color:white; mix-blend-mode:multiply; }
+.title { opacity:0; color:inherit; text-shadow:0 2px 20px rgb(0 0 0 / 12%); }
+.cue {
+  position:absolute; left:var(--edge); bottom:4svh; color:white;
+  display:flex; align-items:center; min-height:44px; gap:16px;
+  text-decoration:none; font-size:14px;
+}
+.cue span { font-size:22px; }
+.workspace {
+  position:relative; z-index:1; background:#f8f4ed;
+  border-radius:40px 40px 0 0; min-height:100svh;
+  display:grid; grid-template-columns:28vw minmax(0,1fr);
+  align-items:center; gap:4vw; padding:96px 0 64px var(--edge);
+}
+.copy > p { font-size:12px; color:#755e38; letter-spacing:.14em; text-transform:uppercase; font-weight:600; }
+.copy h2 { font-size:4.85vw; font-weight:600; letter-spacing:-.04em; line-height:1; margin:24px 0; }
+.copy > span { font-size:clamp(16px,1.45vw,24px); }
+.copy a {
+  display:inline-flex; align-items:center; gap:32px; min-height:52px;
+  padding:0 24px; border-radius:999px; background:#3a301f; color:white; text-decoration:none;
+}
+.copy a:hover { background:#755e38; }
+.copy a:focus-visible { outline-color:#755e38; }
+.content { min-width:0; }
+.content > form, .content > :global(.home-login-ready) { width:min(80%,520px); margin:auto; }
+.content input::placeholder { color:#755e38; }
+.content input { width:100%; }
+@media (max-width:767px) {
+  .hero { height:calc(100svh + var(--short)); margin-bottom:calc(-1 * var(--smallOverlap)); }
+  .workspace { grid-template-columns:100%; padding:96px var(--edge) 48px; gap:40px; border-radius:24px 24px 0 0; }
+  .copy h2 { font-size:12vw; }
+  .content > form { width:100%; }
+  .actions a, .actions .logout { padding:0 9px; font-size:12px; }
+  .actions, .actions nav { gap:4px; }
+  .header :global(.brand-logo) { width:56px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .hero { height:100svh; margin-bottom:0; }
+  .frame { position:relative; }
+  .mask, .cue { display:none; }
+  .title { opacity:1; }
+  .page * { transition:none !important; }
+}
