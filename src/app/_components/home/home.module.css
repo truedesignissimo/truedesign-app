@@ -20,7 +20,8 @@
   background:linear-gradient(#000c, #0009 45%, transparent);
 }
 .header[data-workspace] { background:#f8f4ed; }
-.header :global(.brand-logo) { width: clamp(68px,8vw,134px); height:auto; transition:filter .2s; }
+.header :global(.brand) { min-height:44px; min-width:44px; }
+.header :global(.brand-logo) { width: clamp(54px,6.4vw,107px); height:auto; transition:filter .2s; }
 .header[data-tone=dark] :global(.brand-logo) { filter: brightness(0) invert(1); }
 .header :global(.brand-context) { display:none; }
 .actions, .actions nav { display:flex; align-items:center; gap:8px; margin:0; }
@@ -97,7 +98,7 @@
   .content > form { width:100%; }
   .actions a, .actions .logout { padding:0 9px; font-size:12px; }
   .actions, .actions nav { gap:4px; }
-  .header :global(.brand-logo) { width:56px; }
+  .header :global(.brand-logo) { width:45px; }
 }
 @media (prefers-reduced-motion:reduce) {
   .hero { height:100svh; margin-bottom:0; }
