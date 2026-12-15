@@ -29,8 +29,10 @@ export default function HeroReveal() {
       function updateHeader() {
         const overApps = access.getBoundingClientRect().top <= header.offsetHeight / 2;
         header.toggleAttribute("data-workspace", overApps);
+        const progress = -root.getBoundingClientRect().top / (end() * home.reveal || 1);
+        header.toggleAttribute("data-zoom", !reduced && progress > .25 && progress < .94);
         header.dataset.tone = overApps ? "light" :
-          reduced || -root.getBoundingClientRect().top > end() * home.reveal * .55 ? tone : "dark";
+          reduced || progress >= .94 ? tone : "dark";
       }
       ScrollTrigger.create({ start:0, end:"max", onUpdate:updateHeader, onRefresh:updateHeader });
       updateHeader();
@@ -41,14 +43,20 @@ export default function HeroReveal() {
       gsap.ticker.add(tick);
       const photo = root.querySelector("img");
       const heading = root.querySelector("h1");
+      const portal = root.querySelector<HTMLElement>("[data-portal]")!;
+      const letter = portal.querySelector("b")!;
+      // Enter through the right stroke of the o, not its hollow centre.
+      const origin = () => `${letter.offsetLeft + letter.offsetWidth * .9}px ${letter.offsetTop + letter.offsetHeight * .56}px`;
       gsap.timeline({
         scrollTrigger:{ trigger:root, start:"top top", end:()=>"+="+end(), scrub:true, invalidateOnRefresh:true },
         defaults:{ ease:home.ease }
       })
         .to(root.querySelector("a"), { autoAlpha:0, duration:.025 }, 0)
-        .to(root.querySelector("[data-mask]"), { backgroundColor:"#fff", duration:home.reveal }, 0)
+        .set(portal, { transformOrigin:origin }, 0)
+        .to(portal, { scale:24, duration:home.reveal, ease:"power3.in" }, 0)
+        .to(root.querySelector("[data-mask]"), { opacity:0, duration:home.reveal * .38 }, home.reveal * .62)
         .set(root.querySelector("[data-mask]"), { visibility:"hidden" }, home.reveal)
-        .to(heading, { opacity:1, duration:home.reveal }, 0)
+        .fromTo(heading, { y:32 }, { opacity:1, y:0, duration:.15, ease:"power3.out" }, home.reveal * .92)
         .fromTo(photo, { scale:home.zoom }, { scale:1, duration:home.reveal }, 0)
         .to(photo, { yPercent:-home.drift, duration:home.exit-home.reveal }, home.reveal)
         .to(heading, { yPercent:-35, opacity:0, duration:1-home.exit }, home.exit);
@@ -66,8 +74,10 @@ export default function HeroReveal() {
         <Image src={home.image} alt="" fill priority sizes="100vw" style={{ objectFit:"cover" }}
           onLoad={event=>sample(event.currentTarget)} />
       </div>
-      <div data-mask="" aria-hidden="true" className={s.mask}><span>{title}</span></div>
-      <h1 className={s.title}>{title}</h1>
+      <div data-mask="" aria-hidden="true" className={s.mask}>
+        <span data-portal="">Extra<b>o</b>rdinary.<br/>Everyday.</span>
+      </div>
+      <h1 className={s.title}><span data-claim="">{title}</span></h1>
       <a className={s.cue} href="#accesso">Scorri <span aria-hidden="true">↓</span></a>
     </div>
   </section>;

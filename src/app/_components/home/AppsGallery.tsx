@@ -30,6 +30,13 @@ export default function AppsGallery({ apps }: { apps: GalleryApp[] }) {
 
     const cards = Array.from(track.querySelectorAll("a"));
     const media = gsap.matchMedia();
+    media.add("(prefers-reduced-motion: no-preference)", () => {
+      cards.forEach(card => {
+        gsap.fromTo(card, {"--open":0}, {"--open":1, ease:"power2.inOut",
+          scrollTrigger:{trigger:card,start:"top 98%",end:"top 55%",scrub:true}
+        });
+      });
+    });
     if (!hasTrack(apps.length)) {
       media.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
         gsap.from(cards, {
@@ -56,6 +63,8 @@ export default function AppsGallery({ apps }: { apps: GalleryApp[] }) {
           }
           cards.forEach((card, i) => {
             const delta = Math.min(1, Math.max(-1, position - i));
+            if (i || position > 0) card.style.setProperty("--horizontal", String(1 - Math.abs(delta)));
+            else card.style.removeProperty("--horizontal");
             card.style.setProperty("--parallax", `${delta * 9}%`);
           });
         }
@@ -86,6 +95,7 @@ export default function AppsGallery({ apps }: { apps: GalleryApp[] }) {
           cards.forEach(card => {
             card.removeAttribute("data-active");
             card.style.removeProperty("--parallax");
+            card.style.removeProperty("--horizontal");
           });
         };
       });
