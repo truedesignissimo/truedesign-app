@@ -12,9 +12,11 @@ export function scrollGeometry(mobile: boolean) {
 }
 
 export function imageTone(data: Uint8ClampedArray): Tone {
-  let total = 0;
+  let darkPixels = 0;
   for (let i=0; i<data.length; i+=4) {
-    total += .2126 * data[i] + .7152 * data[i+1] + .0722 * data[i+2];
+    const light = .2126 * data[i] + .7152 * data[i+1] + .0722 * data[i+2];
+    if (light < .55 * 255) darkPixels++;
   }
-  return total / (data.length / 4 * 255) > .55 ? "light" : "dark";
+  // Only use dark type if the left side is consistently bright.
+  return darkPixels < data.length / 4 * .1 ? "light" : "dark";
 }
