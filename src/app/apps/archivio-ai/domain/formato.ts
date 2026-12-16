@@ -63,3 +63,7 @@ export function nomeFileSicuro(nome: string): string {
   const pulito = nome.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").trim();
   return pulito || "immagine";
 }
+
+export function inizialeMaiuscola(voce: string): string {
+  return voce.charAt(0).toLocaleUpperCase("it") + voce.slice(1).toLocaleLowerCase("it");
+}

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { inizialeMaiuscola } from "./domain/formato";
 import { COLORI } from "./domain/colori";
 import s from "./archivio-ai.module.css";
 
 function Campione({ nome }: { nome: string }) {
+  if (!nome) return <>Tutti</>;
   return <>
     <span aria-hidden="true" className={s.pallino} style={{ background: COLORI[nome] ?? "transparent" }} />
-    {nome ? nome.charAt(0).toUpperCase() + nome.slice(1) : "Tutti"}
+    {inizialeMaiuscola(nome)}
   </>;
 }
 

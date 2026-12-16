@@ -6,6 +6,7 @@ import type { Copertina } from "./domain/cartelle";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ImmagineArchivio, ProdottoAddestrato, Riconoscimento, StatoRevisione } from "./data/tipi";
 import {
+  inizialeMaiuscola,
   SOGLIA,
   correttaAMano,
   dataBreve,
@@ -408,7 +409,7 @@ export function SchedaImmagine({
           {admin && (immagine.tipologie.length || immagine.contesto) ? (
             <ul className={styles.etichette} aria-label="Caratteristiche">
               {immagine.contesto ? <li className={styles.etichetta}>{immagine.contesto}</li> : null}
-              {immagine.tipologie.map((voce) => <li key={`t-${voce}`} className={styles.etichetta}>{voce.toLocaleUpperCase("it")}</li>)}
+              {immagine.tipologie.map((voce) => <li key={`t-${voce}`} className={styles.etichetta}>{inizialeMaiuscola(voce)}</li>)}
             </ul>
           ) : null}
 

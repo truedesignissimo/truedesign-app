@@ -20,7 +20,7 @@ import {
   type Filtri,
   type Vista,
 } from "./domain/filtri";
-import { dettaglioCarta, etichettaStato, percentuale, riconoscimentoTop } from "./domain/formato";
+import { inizialeMaiuscola, dettaglioCarta, etichettaStato, percentuale, riconoscimentoTop } from "./domain/formato";
 import {
   DownloadAnnullato,
   MAX_LEGGERE,
@@ -417,9 +417,9 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, coloriAction, salva
         value={filtri[campo]}
         onChange={(evento) => cambia({ [campo]: evento.target.value })}
       >
-        <option value="">{campo === "tipologia" ? tutte.toUpperCase() : tutte}</option>
-        {filtri[campo] && !voci.includes(filtri[campo]) ? <option value={filtri[campo]}>{campo === "tipologia" ? filtri[campo].toLocaleUpperCase("it") : filtri[campo]}</option> : null}
-        {voci.map((voce) => <option key={voce} value={voce}>{campo === "tipologia" ? voce.toLocaleUpperCase("it") : voce}</option>)}
+        <option value="">{tutte}</option>
+        {filtri[campo] && !voci.includes(filtri[campo]) ? <option value={filtri[campo]}>{campo === "tipologia" ? inizialeMaiuscola(filtri[campo]) : filtri[campo]}</option> : null}
+        {voci.map((voce) => <option key={voce} value={voce}>{campo === "tipologia" ? inizialeMaiuscola(voce) : voce}</option>)}
       </select>
     </label>
   );
