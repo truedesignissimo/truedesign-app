@@ -19,7 +19,14 @@ describe('Geometria Abisko',()=>{
   expect(result.pieces[1].rotation % 180).toBeCloseTo(0,1);
   expect(intersects(a,result.pieces[1])).toBe(false);
  });
- it('ruota a passi di 30 gradi',()=>{const a:Piece={id:'a',code:'90CX',x:0,z:0,rotation:0};expect(rotate([a],'a',1).pieces[0].rotation).toBe(30);expect(rotate([a],'a',-1).pieces[0].rotation).toBe(330);});
+ it('raggiunge 22,5° e 45° nelle due direzioni',()=>{
+  const piece:Piece={id:'a',code:'90CX',x:0,z:0,rotation:0};
+  for(const direction of [1,-1] as const){
+   const first=rotate([piece],piece.id,direction).pieces;
+   expect(first[0].rotation).toBe(direction===1?22.5:337.5);
+   expect(rotate(first,piece.id,direction).pieces[0].rotation).toBe(direction===1?45:315);
+  }
+ });
 });
 
 describe('Braccioli e giunzioni',()=>{
@@ -55,13 +62,31 @@ describe('Lati chiusi',()=>{
 });
 
 describe('Rotazione di moduli adiacenti',()=>{
+ it('preferisce l’innesto CAD anche quando mancano solo cinque gradi',()=>{
+  const curve:Piece={id:'curve',code:'90CX',x:0,z:0,rotation:0};
+  const seat:Piece={id:'seat',code:'1R00',x:-.678,z:.405,rotation:310};
+  const result=rotate([curve,seat],seat.id,1);
+  expect(result.pieces[1].rotation).toBeCloseTo(315,0);
+  expect(intersects(curve,result.pieces[1])).toBe(false);
+ });
  it('trova spazio per ruotare una seduta già accostata',()=>{
   const a:Piece={id:'a',code:'1C00',x:0,z:0,rotation:0};
   const b:Piece={id:'b',code:'1C00',x:.7,z:0,rotation:0};
   const result=rotate([a,b],'a',1);
   expect(result.error).toBeUndefined();
-  expect(result.pieces[0].rotation).toBe(30);
+  expect(result.pieces[0].rotation).toBe(22.5);
   expect(intersects(result.pieces[0],result.pieces[1])).toBe(false);
+ });
+ it('riallinea una seduta già ruotata di 30° alla terminale inclinata dell’esempio 1',()=>{
+  const terminal:Piece={id:'terminal',code:'1R00',x:-.678,z:.405,rotation:315};
+  const curve:Piece={id:'curve',code:'90CX',x:0,z:0,rotation:0};
+  const table:Piece={id:'table',code:'TCS0',x:.705,z:.32,rotation:225};
+  const added:Piece={id:'added',code:'1C00',x:-1.22,z:.92,rotation:330};
+  const result=rotate([terminal,curve,table,added],added.id,-1);
+  const rotated=result.pieces[3];
+  expect(rotated.rotation).toBe(315);
+  expect(result.pieces.slice(0,3).some(neighbor=>intersects(neighbor,rotated))).toBe(false);
+  expect(result.pieces.slice(0,3)).toEqual([terminal,curve,table]);
  });
 });
 

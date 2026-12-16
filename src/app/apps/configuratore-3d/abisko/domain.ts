@@ -72,9 +72,15 @@ export function rotate(pieces:Piece[],id:string,direction:1|-1){
  const piece=pieces.find(p=>p.id===id);
  if(!piece)return {pieces,error:'Elemento non trovato.'};
  if(piece.code==='CXT25')return {pieces};
- return place(pieces,id,{x:piece.x,z:piece.z,rotation:(piece.rotation+direction*30+360)%360},angle=>{
+ // A 45° corner can have its ports at ±22.5°. Move to the next grid
+ // angle even when the current pose came from a CAD snap or an older rotation.
+ const increment=22.5;
+ const gridIndex=piece.rotation/increment;
+ const nextIndex=direction===1?Math.floor(gridIndex+1e-6)+1:Math.ceil(gridIndex-1e-6)-1;
+ const rotation=(nextIndex*increment+360)%360;
+ return place(pieces,id,{x:piece.x,z:piece.z,rotation},angle=>{
   const step=((angle-piece.rotation)*direction+360)%360;
-  return step>=10&&step<=60;
+  return step>=.5&&step<=45;
  });
 }
 
