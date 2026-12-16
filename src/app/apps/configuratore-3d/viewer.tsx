@@ -15,10 +15,10 @@ import styles from './configurator.module.css';
 
 export type Selection={kind:'module';id:string}|{kind:'side';index:number}|null;
 export type ViewerHandle={snapshot:()=>string;view:(name:'iso'|'front'|'top')=>void;insertionIndex:(x:number,y:number)=>number};
-type Props={config:Configuration;selection:Selection;onSelect:(s:Selection)=>void};
-export default forwardRef<ViewerHandle,Props>(function Viewer({config,selection,onSelect},ref){
+type Props={config:Configuration;selection:Selection;onSelect:(s:Selection)=>void;onMove:(id:string,slot:number)=>void};
+export default forwardRef<ViewerHandle,Props>(function Viewer({config,selection,onSelect,onMove},ref){
  const host=useRef<HTMLDivElement>(null);
- const latest=useRef({config,selection,onSelect});latest.current={config,selection,onSelect};
+ const latest=useRef({config,selection,onSelect,onMove});latest.current={config,selection,onSelect,onMove};
  const api=useRef<(ViewerHandle&{update:()=>void})|null>(null);
  const [status,setStatus]=useState('Caricamento dei modelli Linea…');
  const [failed,setFailed]=useState(false);
@@ -49,9 +49,36 @@ export default forwardRef<ViewerHandle,Props>(function Viewer({config,selection,
   // normal/depth pass avoids false AO bands across the empty studio background.
   const renderAO=ao.render.bind(ao);ao.render=(...args:Parameters<typeof ao.render>)=>{const hidden:THREE.Object3D[]=[];scene.traverse(o=>{if(o.visible&&o.userData.aoExclude){hidden.push(o);o.visible=false;}});try{renderAO(...args);}finally{hidden.forEach(o=>{o.visible=true;});}};
   const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();let down={x:0,y:0};
-  const onDown=(e:PointerEvent)=>{down={x:e.clientX,y:e.clientY};};
-  const onUp=(e:PointerEvent)=>{if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(group.children,true).find(h=>h.object.userData.selection);if(hit)latest.current.onSelect(hit.object.userData.selection);};
-  renderer.domElement.addEventListener('pointerdown',onDown);renderer.domElement.addEventListener('pointerup',onUp);
+  let dragged:{id:string;pointer:number}|null=null;
+  function pickAt(e:PointerEvent):Selection{
+   const rect=renderer.domElement.getBoundingClientRect();
+   pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);
+   raycaster.setFromCamera(pointer,camera);
+   const hit=raycaster.intersectObjects(group.children,true).find(h=>h.object.userData.selection);
+   return hit?.object.userData.selection??null;
+  }
+  const onDown=(e:PointerEvent)=>{
+   if(e.button!==0||dragged)return;
+   down={x:e.clientX,y:e.clientY};
+   const selection=pickAt(e);
+   if(selection?.kind!=='module')return;
+   dragged={id:selection.id,pointer:e.pointerId};
+   controls.enabled=false;
+   renderer.domElement.setPointerCapture(e.pointerId);
+   e.stopImmediatePropagation();
+  };
+  const onUp=(e:PointerEvent)=>{
+   if(dragged&&dragged.pointer!==e.pointerId)return;
+   const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y)>5;
+   if(dragged){
+    const {id}=dragged;
+    cancelDrag();
+    if(moved){const slot=api.current?.insertionIndex(e.clientX,e.clientY);if(slot!==undefined)latest.current.onMove(id,slot);return;}
+    latest.current.onSelect({kind:'module',id});
+   }else if(!moved){const selection=pickAt(e);if(selection)latest.current.onSelect(selection);}
+  };
+  function cancelDrag(){if(dragged){dragged=null;controls.enabled=true;}}
+  renderer.domElement.addEventListener('pointerdown',onDown,true);renderer.domElement.addEventListener('pointerup',onUp);renderer.domElement.addEventListener('pointercancel',cancelDrag);renderer.domElement.addEventListener('lostpointercapture',cancelDrag);
   const resize=()=>{const {width,height}=el.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height);composer.setSize(width,height);camera.aspect=width/height;camera.setFocalLength(70);camera.updateProjectionMatrix();if(api.current)api.current.view(activeView);};const observer=new ResizeObserver(resize);observer.observe(el);resize();
   const geometries=new Map<MeshData,THREE.BufferGeometry>();const materials:THREE.Material[]=[];let library:MeshLibrary|null=null;
   const textures=createSurfaceTextures(renderer);
@@ -102,7 +129,7 @@ export default forwardRef<ViewerHandle,Props>(function Viewer({config,selection,
    update();view('iso');setStatus('');
   }).catch(e=>{if(e.name!=='AbortError'){setFailed(true);setStatus('Non è stato possibile caricare i modelli. Ricarica la pagina per riprovare.');}});
   const animate=()=>{frame=requestAnimationFrame(animate);controls.update();render();};animate();
-  return()=>{disposed=true;controller.abort();cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener('pointerdown',onDown);renderer.domElement.removeEventListener('pointerup',onUp);controls.dispose();clear();transient.forEach(g=>g.dispose());geometries.forEach(g=>g.dispose());textures.dispose();contactMap.dispose();environment.dispose();key.shadow.dispose();floor.geometry.dispose();(floor.material as THREE.Material).dispose();ao.dispose();output.dispose();composer.dispose();renderer.dispose();renderer.domElement.remove();api.current=null;};
+  return()=>{disposed=true;controller.abort();cancelAnimationFrame(frame);observer.disconnect();renderer.domElement.removeEventListener('pointerdown',onDown,true);renderer.domElement.removeEventListener('pointerup',onUp);renderer.domElement.removeEventListener('pointercancel',cancelDrag);renderer.domElement.removeEventListener('lostpointercapture',cancelDrag);controls.dispose();clear();transient.forEach(g=>g.dispose());geometries.forEach(g=>g.dispose());textures.dispose();contactMap.dispose();environment.dispose();key.shadow.dispose();floor.geometry.dispose();(floor.material as THREE.Material).dispose();ao.dispose();output.dispose();composer.dispose();renderer.dispose();renderer.domElement.remove();api.current=null;};
  },[]);
  useEffect(()=>{api.current?.update();},[config,selection]);
  return <div className={styles.viewport}><div ref={host} style={{position:'absolute',inset:0}}/>{status&&<div className={styles.loading} role={failed?'alert':'status'}>{!failed&&<span className={styles.spinner}/>}<p>{status}</p></div>}</div>;

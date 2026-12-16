@@ -1,4 +1,5 @@
 'use client';
+import ActionButton from '../action-button';
 import {useRef,useState} from 'react';
 import {PRODUCT} from './catalog';
 import {bounds,footprint,movePiece,ports,worldPose,type Piece,type Point} from './domain';
@@ -15,7 +16,7 @@ export default function PlanEditor({pieces,selected,finishes,onSelect,onEdit,onP
  function point(x:number,y:number):Point{const el=svg.current!,p=el.createSVGPoint();p.x=x;p.y=y;const matrix=el.getScreenCTM();if(!matrix)return [0,0];const q=p.matrixTransform(matrix.inverse());return [q.x,q.y];}
  function finish(){const d=drag.current;if(!d)return;drag.current=null;setGhost(null);setDragging(false);setFrozen(null);if(d.moved){onCommit(d.last);onMessage(d.error??'Posizione aggiornata.');}else onEdit(d.id);}
  return <div className={styles.planWrap}>
-  <div className={styles.planTools}><span>Pianta · quote in cm</span><div><button onClick={()=>setZoom(z=>Math.max(.5,z-.25))} aria-label="Riduci pianta">−</button><button onClick={()=>setZoom(1)} aria-label="Inquadra pianta">Inquadra</button><button onClick={()=>setZoom(z=>Math.min(2,z+.25))} aria-label="Ingrandisci pianta">+</button></div></div>
+  <div className={styles.planTools}><span>Pianta · quote in cm</span><div><button onClick={()=>setZoom(z=>Math.max(.5,z-.25))} aria-label="Riduci pianta">−</button><ActionButton action="frame" label="Inquadra pianta" onClick={()=>setZoom(1)}/><button onClick={()=>setZoom(z=>Math.min(2,z+.25))} aria-label="Ingrandisci pianta">+</button></div></div>
   <svg ref={svg} className={styles.plan} viewBox={view} aria-label="Composizione Millepiedi in pianta" role="group"
    onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';}} onDrop={e=>{e.preventDefault();const code=e.dataTransfer.getData('application/x-millepiedi');if(code){const [x,z]=point(e.clientX,e.clientY);onAdd(code,{x,z});}}}
    onPointerMove={e=>{const d=drag.current;if(!d)return;const q=point(e.clientX,e.clientY),dx=q[0]-d.start[0],dz=q[1]-d.start[1];if(Math.hypot(dx,dz)<.012&&!d.moved)return;d.moved=true;const pose={...d.pose,x:d.pose.x+dx,z:d.pose.z+dz},r=movePiece(d.pieces,d.id,pose);d.error=r.error;setGhost(r.error?footprint(pose,d.pieces):null);if(!r.error){d.last=r.pieces;onPreview(r.pieces);}}}

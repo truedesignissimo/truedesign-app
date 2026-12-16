@@ -1,0 +1,13 @@
+button.button.button {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid #cbd0c2;
+  border-radius: 50%;
+}
+button.button.button:focus-visible { outline: 2px solid #65794b; outline-offset: 3px; }

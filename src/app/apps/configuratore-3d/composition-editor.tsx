@@ -4,15 +4,16 @@ import {CATALOG,cm,layout,totals,type Configuration} from './domain';
 import {elevationSlot} from './elevation';
 import ElevationDrawing from './elevation-drawing';
 import Thumbnail from './thumbnail';
+import ActionButton from './action-button';
 import {MODULE_MIME} from './catalog';
 import type {Selection} from './viewer';
 import styles from './composition-editor.module.css';
 
 export const EXISTING_MODULE_MIME='application/x-true-linea-instance';
 export type CompositionEditorHandle={dropCatalog:(code:string,x:number,y:number)=>boolean};
-type Props={config:Configuration;selection:Selection;onSelect:(selection:Selection)=>void;onActivate:(selection:Selection)=>void;onMove:(id:string,slot:number)=>void;onRemove:(id:string)=>void;onInsert:(code:string,slot:number)=>void;onUndo:()=>void;onRedo:()=>void;canUndo:boolean;canRedo:boolean};
+type Props={config:Configuration;selection:Selection;onSelect:(selection:Selection)=>void;onActivate:(selection:Selection)=>void;onMove:(id:string,slot:number)=>void;onRemove:(id:string)=>void;onInsert:(code:string,slot:number)=>void;onUndo:()=>void;onNew:()=>void;canUndo:boolean};
 
-export default forwardRef<CompositionEditorHandle,Props>(function CompositionEditor({config,selection,onSelect,onActivate,onMove,onRemove,onInsert,onUndo,onRedo,canUndo,canRedo},ref){
+export default forwardRef<CompositionEditorHandle,Props>(function CompositionEditor({config,selection,onSelect,onActivate,onMove,onRemove,onInsert,onUndo,onNew,canUndo},ref){
  const scroll=useRef<HTMLDivElement>(null),canvas=useRef<HTMLDivElement>(null),dialog=useRef<HTMLDialogElement>(null);
  const [available,setAvailable]=useState(900),[slot,setSlot]=useState<number|null>(null),[menu,setMenu]=useState<number|null>(null);
  const [dragged,setDragged]=useState<string|null>(null),[ghost,setGhost]=useState<{id:string;x:number;y:number}|null>(null);
@@ -34,7 +35,7 @@ export default forwardRef<CompositionEditorHandle,Props>(function CompositionEdi
  useImperativeHandle(ref,()=>({dropCatalog:(code,x,y)=>{if(!inside(x,y))return false;onInsert(code,dropSlot(x));return true;}}));
 
  return <section className={styles.editor} aria-label="Editor 2D della composizione">
-  <header className={styles.heading}><div><h2>La tua composizione <span>{config.modules.length} moduli</span></h2><p>Vista frontale 2D. Trascina i moduli per spostarli; usa + per aggiungerne uno.</p></div></header>
+  <header className={styles.heading}><div><h2>La tua composizione <span>{config.modules.length} moduli</span></h2><p>Vista frontale 2D. Trascina i moduli per spostarli; usa + per aggiungerne uno.</p></div><div className={styles.actions}><ActionButton action="new" disabled={!config.modules.length} onClick={onNew}/><ActionButton action="undo" disabled={!canUndo} onClick={onUndo}/></div></header>
   <div className={styles.toolbar}><span>{selected?`LN ${selected.code} · posizione ${selectedIndex+1}`:'Seleziona un modulo per modificarlo.'}</span><div><button disabled={!selected||selectedIndex===0} onClick={()=>selected&&onMove(selected.id,selectedIndex-1)}>Sposta a sinistra</button><button disabled={!selected||selectedIndex===rows.length-1} onClick={()=>selected&&onMove(selected.id,selectedIndex+2)}>Sposta a destra</button><button className={styles.remove} disabled={!selected} onClick={()=>selected&&onRemove(selected.id)}>Rimuovi</button></div></div>
   <div className={styles.scroll} ref={scroll}>
    <div ref={canvas} className={styles.canvas} style={{width,height:drawingPixels+170}}
