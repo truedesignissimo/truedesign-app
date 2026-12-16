@@ -4,7 +4,7 @@ import Brand from "./_components/brand";
 import HomeLogin from "./_components/home-login";
 import HomeHeader from "./_components/home/HomeHeader";
 import HeroReveal from "./_components/home/HeroReveal";
-import AppsGallery, { GalleryProgress } from "./_components/home/AppsGallery";
+import AppsGallery from "./_components/home/AppsGallery";
 import s from "./_components/home/home.module.css";
 
 export const dynamic = "force-dynamic";
@@ -55,7 +55,6 @@ export default async function Home() {
           </h2>
           {approved ? <>
             <span>Usa subito le app.</span>
-            <GalleryProgress count={workspaceApps.length} />
           </> : !user && <a href="/login">Accedi <span aria-hidden="true">↗</span></a>}
         </div>
         <div className={s.content}>
