@@ -56,23 +56,13 @@ interface Props {
 
 type StatoOriginale = { stato: "no" | "carica" | "pronto" | "errore"; indirizzo?: string };
 
-const SOGLIA_TESTO = `${Math.round(SOGLIA * 100)}%`;
-
-const spiegazioneStato = (immagine: ImmagineArchivio) => {
-  if (immagine.stato === "approvata") return "Approvata: tutti la vedono in archivio.";
-  if (immagine.stato === "nascosta") return "Nascosta: non compare in archivio.";
-  return immagine.sopraSoglia
-    ? `In archivio da sola: il riconoscimento supera il ${SOGLIA_TESTO}.`
-    : `Fuori dall'archivio: il riconoscimento è sotto il ${SOGLIA_TESTO}.`;
-};
-
 const uguali = (a: Riconoscimento, b: Riconoscimento) =>
   (a.prodotto ?? "") === (b.prodotto ?? "") && (a.accuratezza ?? null) === (b.accuratezza ?? null);
 
 const messaggioErrore = (errore: unknown) =>
   errore instanceof Error && errore.message ? errore.message : "Operazione non riuscita.";
 
-function RigaRiconoscimento({ titolo, valore, ai }: { titolo: string; valore: Riconoscimento; ai?: Riconoscimento }) {
+function RigaRiconoscimento({ titolo, valore, ai, conferma, occupato }: { conferma?: () => void; occupato: boolean; titolo: string; valore: Riconoscimento; ai?: Riconoscimento }) {
   const nome = valore.collezione ?? valore.prodotto;
   if (!nome) return null;
   const frazione = Math.min(1, Math.max(0, valore.accuratezza ?? 0));
@@ -82,7 +72,12 @@ function RigaRiconoscimento({ titolo, valore, ai }: { titolo: string; valore: Ri
         <span className={styles.riconoscimentoTitolo}>{titolo}</span>
         <span className={styles.riconoscimentoValore}>{percentuale(valore.accuratezza)}</span>
       </div>
-      <p className={styles.riconoscimentoNome}>{nome}</p>
+      {conferma ? (
+        <button type="button" className={styles.suggerimento} disabled={occupato}
+          title={`Conferma ${nome} e approva la foto`} onClick={conferma}>
+          {nome} <IconaSpunta />
+        </button>
+      ) : <p className={styles.riconoscimentoNome}>{nome}</p>}
       <span className={styles.misura} aria-hidden="true">
         <span className={styles.misuraValore} style={{ width: `${frazione * 100}%` }} data-sopra={frazione >= SOGLIA ? "si" : "no"} />
         <span className={styles.misuraSoglia} style={{ left: `${SOGLIA * 100}%` }} />
@@ -273,15 +268,24 @@ export function SchedaImmagine({
     </section>
   );
 
+  const approva = () => esegui("approva", () => onStato("approvata", "Foto approvata"));
+  const correggi = (nome: string) => esegui("correggi", async () => {
+    await onCorreggi(nome);
+    setSceltaProdotto("");
+  });
+  const secondaria = immagine.secondario.collezione;
+
   const bloccoProdotti = admin ? (
     <>
       {!immagine.pertinente ? <p className={styles.nota}>L&rsquo;AI l&rsquo;ha segnata come foto non di arredo.</p> : null}
 
       <section className={styles.blocco} aria-label="Collezioni riconosciute">
         <h3 className={styles.bloccoTitolo}>Riconoscimento</h3>
-        <RigaRiconoscimento titolo="Collezione principale" valore={immagine.principale} ai={corretta ? immagine.principaleAi : undefined} />
+        <RigaRiconoscimento titolo="Collezione principale" occupato={Boolean(occupato)}
+          conferma={immagine.stato !== "approvata" ? approva : undefined} valore={immagine.principale} ai={corretta ? immagine.principaleAi : undefined} />
         {immagine.secondario.collezione && immagine.secondario.collezione !== immagine.principale.collezione ? (
-          <RigaRiconoscimento titolo="Collezione secondaria" valore={immagine.secondario} />
+          <RigaRiconoscimento titolo="Collezione secondaria" occupato={Boolean(occupato)}
+            conferma={secondaria && collezioni.includes(secondaria) ? () => correggi(secondaria) : undefined} valore={immagine.secondario} />
         ) : null}
         {!immagine.principale.collezione && !immagine.secondario.collezione ? (
           <p className={styles.nota}>Nessuna collezione riconosciuta.</p>
@@ -291,10 +295,9 @@ export function SchedaImmagine({
 
       <section className={styles.blocco} aria-label="Revisione">
         <h3 className={styles.bloccoTitolo}>Revisione</h3>
-        <p className={styles.bloccoTesto}>{spiegazioneStato(immagine)}</p>
         <div className={styles.azioni}>
           {immagine.stato !== "approvata" ? (
-            <button type="button" className={styles.bottone} data-tono="pieno" disabled={Boolean(occupato)} onClick={() => esegui("approva", () => onStato("approvata", "Foto approvata"))}>
+            <button type="button" className={styles.bottone} data-tono="pieno" disabled={Boolean(occupato)} onClick={approva}>
               <IconaSpunta />{occupato === "approva" ? "Salvo…" : "Approva"}
             </button>
           ) : null}
@@ -313,9 +316,9 @@ export function SchedaImmagine({
         {prodotti.length ? (
           <div className={styles.correzione}>
             <label className={styles.campo}>
-              <span className={styles.campoEtichetta}>La collezione è un&rsquo;altra?</span>
+              <span className={styles.campoEtichetta}>Collezione</span>
               <select className={styles.selezione} value={sceltaProdotto} onChange={(evento) => setSceltaProdotto(evento.target.value)} disabled={Boolean(occupato)}>
-                <option value="">Scegli la collezione giusta</option>
+                <option value="">Scegli collezione</option>
                 {collezioni.map((collezione) => <option key={collezione} value={collezione}>{collezione}</option>)}
               </select>
             </label>
@@ -323,9 +326,11 @@ export function SchedaImmagine({
               type="button"
               className={styles.bottone}
               disabled={!sceltaDiversa || Boolean(occupato)}
-              onClick={() => sceltaProdotto && esegui("correggi", () => onCorreggi(sceltaProdotto).then(() => setSceltaProdotto("")))}
+              aria-busy={occupato === "correggi" && sceltaDiversa}
+              title="Salva e approva la foto"
+              onClick={() => correggi(sceltaProdotto)}
             >
-              {occupato === "correggi" ? "Salvo…" : "Correggi e approva"}
+              Fatto
             </button>
           </div>
         ) : null}
