@@ -32,7 +32,7 @@ export interface ImmagineArchivio {
   larghezza: number | null;
   altezza: number | null;
   pesoOriginaleByte: number | null;
-  creataIl: string;
+  scattataIl?: string | null;
   sopraSoglia: boolean;
   visibile: boolean;
   collezioneTop: string | null;
@@ -51,6 +51,7 @@ export interface ConteggiViste {
 }
 
 export interface OpzioniFiltri {
+  senzaScatto?: { id: number; categoria: string; nome: string }[];
   erroreCopertine?: boolean;
   cartelle: ReturnType<typeof import("../domain/cartelle").cartelleVisibili>;
   collezioni: string[];

@@ -168,7 +168,7 @@ describe("repository dell'archivio", () => {
     expect(chiamate).toContainEqual(["eq", "stato_revisione", "auto"]);
     expect(chiamate).toContainEqual(["eq", "sopra_soglia", false]);
     const ordini = chiamate.filter(([metodo]) => metodo === "order").map(([, colonna]) => colonna);
-    expect(ordini).toEqual(["accuratezza_principale", "created_at", "id"]);
+    expect(ordini).toEqual(["accuratezza_principale", "data_scatto", "id"]);
   });
 
   it("la vista tutte non aggiunge filtri di stato", async () => {
@@ -254,7 +254,7 @@ describe("repository per un utente normale", () => {
     expect(chiamate).toContainEqual(["eq", "collezione_top", "Wing"]);
     expect(chiamate).toContainEqual(["contains", "colori", ["beige"]]);
     expect(chiamate.filter(([metodo, colonna]) => metodo === "eq" && ["stato_revisione", "sopra_soglia"].includes(String(colonna)))).toEqual([]);
-    expect(chiamate.filter(([metodo]) => metodo === "order").map(([, colonna]) => colonna)).toEqual(["created_at", "id"]);
+    expect(chiamate.filter(([metodo]) => metodo === "order").map(([, colonna]) => colonna)).toEqual(["data_scatto", "id"]);
   });
 
   it("non può fare la revisione e non chiede l'elenco dei prodotti", async () => {
@@ -326,13 +326,13 @@ describe("Copertine condivise", () => {
 it.each([
   ["nome", "nome_file", true],
   ["nome-desc", "nome_file", false],
-  ["recenti", "created_at", false],
-  ["precedenti", "created_at", true],
+  ["recenti", "data_scatto", false],
+  ["precedenti", "data_scatto", true],
 ] as const)("ordina le foto per %s prima della seconda pagina", async (ordine, colonna, ascending) => {
   const { supabase, chiamate } = clientFinto({ data: [], count: 0 });
   await creaArchivioRepository(supabase, "utente").cerca(FILTRI_VUOTI, 1, "Shooting", ordine);
   expect(chiamate.slice(-3)).toEqual([
-    ["order", colonna, { ascending }],
+    ["order", colonna, { ascending, nullsFirst: false }],
     ["order", "id", { ascending: false }],
     ["range", PER_PAGINA, 2 * PER_PAGINA - 1],
   ]);

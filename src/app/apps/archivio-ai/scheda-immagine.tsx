@@ -9,7 +9,6 @@ import {
   inizialeMaiuscola,
   SOGLIA,
   correttaAMano,
-  dataBreve,
   dimensioni,
   etichettaStato,
   percentuale,
@@ -241,7 +240,7 @@ export function SchedaImmagine({
     ["File", immagine.nomeFile],
     ["Shooting", [immagine.nomeShooting, admin ? immagine.tipologiaShooting : ""].filter(Boolean).join(" · ")],
     ["Originale", [dimensioni(immagine), pesoOriginale].filter(Boolean).join(" · ")],
-    ["In archivio dal", dataBreve(immagine.creataIl)],
+    ["Data di scatto", immagine.scattataIl?.slice(0, 10).split("-").reverse().join("/") || "Non disponibile"],
   ];
   const fotoGrande = originale.stato === "pronto" && originale.indirizzo ? originale.indirizzo : anteprima;
   const testoGrande =

@@ -24,11 +24,11 @@ const COLONNE = [
   "prodotto_secondario", "collezione_secondaria", "accuratezza_secondaria",
   "stato_revisione", "revisionato_at", "in_addestramento",
   "anteprima_path", "miniatura_path", "larghezza", "altezza", "peso_originale_byte",
-  "created_at", "sopra_soglia", "visibile", "collezione_top",
+  "data_scatto", "sopra_soglia", "visibile", "collezione_top",
 ].join(",");
 
 const COLONNE_UTENTE = "id,id_drive,nome_file,nome_shooting,tipologie,collezione_top,anteprima_path,miniatura_path,visibile";
-const COLONNE_OPZIONI = "id,tipologia_shooting,anteprima_path,miniatura_path,collezione_top,nome_shooting,tipologie,colori,contesto,visibile";
+const COLONNE_OPZIONI = "id,anno_album,localita_album,data_scatto,tipologia_shooting,anteprima_path,miniatura_path,collezione_top,nome_shooting,tipologie,colori,contesto,visibile";
 const COLONNE_OPZIONI_ADMIN = COLONNE_OPZIONI + ",stato_revisione,sopra_soglia";
 
 /**
@@ -86,7 +86,7 @@ export function immagineDaRiga(riga: Riga): ImmagineArchivio {
     larghezza: numero(riga.larghezza),
     altezza: numero(riga.altezza),
     pesoOriginaleByte: numero(riga.peso_originale_byte),
-    creataIl: String(riga.created_at ?? ""),
+    scattataIl: testo(riga.data_scatto),
     sopraSoglia: riga.sopra_soglia === true,
     visibile: riga.visibile === true,
     collezioneTop: testo(riga.collezione_top),
@@ -127,6 +127,9 @@ export function calcolaOpzioni(righe: Riga[], scelte: Copertina[] = []): Opzioni
   }
 
   return {
+    senzaScatto: righe.filter(r => !r.data_scatto).map(r => ({
+      id: Number(r.id), categoria: String(r.tipologia_shooting), nome: String(r.nome_shooting),
+    })),
     cartelle: cartelleVisibili(righe, scelte),
     collezioniVisibili: alfabetico(collezioniVisibili),
     collezioni: alfabetico(collezioni),
@@ -187,7 +190,7 @@ export function creaArchivioRepository(supabase: SupabaseClient, ruolo: Ruolo = 
       const inizio = Math.max(0, pagina) * PER_PAGINA;
       const perNome = ordine === "nome" || ordine === "nome-desc";
       const risultato = await query
-        .order(perNome ? "nome_file" : "created_at", { ascending: ordine === "nome" || ordine === "precedenti" })
+        .order(perNome ? "nome_file" : "data_scatto", { ascending: ordine === "nome" || ordine === "precedenti", nullsFirst: false })
         .order("id", { ascending: false })
         .range(inizio, inizio + PER_PAGINA - 1);
       const righe = esito(risultato, "Ricerca in archivio") as unknown as Riga[] | null;

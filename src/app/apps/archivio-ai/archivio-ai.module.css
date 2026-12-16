@@ -1819,3 +1819,30 @@
   .testata :global(.brand) { gap: 8px; }
   .linkArchivio :global(.brand-context) { display: block; padding-left: 8px; font-size: .6rem; letter-spacing: .08em; }
 }
+
+.rigaAlbum {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+.contatoreAlbum {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 2.2em;
+  min-height: 2.2em;
+  padding-inline: .44em;
+  border-radius: 999px;
+  background: rgb(29 29 31 / 8%);
+  color: #615e58;
+  font-size: clamp(.74rem, 1vw, .92rem);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.gruppi .contatoreAlbum { font-size: clamp(.7rem, 4cqi, 1rem); }
+.gruppi .numeroFoto { overflow-wrap: anywhere; }
+.campiTag { display: grid; min-width: 0; gap: 14px; padding: 0; border: 0; margin: 0; }
+.campiTag summary { cursor: pointer; font-size: .9rem; padding-block: 12px; }
+.campiTag details { border-bottom: 1px solid var(--linea); }

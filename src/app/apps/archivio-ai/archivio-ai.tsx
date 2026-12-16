@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FiltroColore } from "./colori";
+import { ModificaTag } from "./tag";
+import type { Tag } from "./domain/tag";
 import { Gestione } from "./gestione";
 import type { Album, Modifica } from "./domain/modifica";
 import type { cartelleDrive } from "./data/cartelle-drive";
-import { categoriaDaQuery, ordinaGruppi, titoloCartella, type Categoria, type Ordine } from "./domain/cartelle";
+import { infoGruppo, categoriaDaQuery, ordinaGruppi, titoloCartella, type Categoria, type Ordine } from "./domain/cartelle";
 import { createClient } from "@/lib/supabase-browser";
 import { creaArchivioRepository, PER_PAGINA, type ArchivioRepository, type Ruolo } from "./data/archivio-repository";
 import type { ImmagineArchivio, OpzioniFiltri, ProdottoAddestrato } from "./data/tipi";
@@ -48,6 +50,8 @@ interface Props {
   originaliDallApp: boolean;
   repository?: ArchivioRepository;
   drive?: typeof cartelleDrive;
+  tagAction?: (ids: number[], tag: Tag) => Promise<string>;
+  scattoAction?: (id: number) => Promise<string>;
   coloriAction?: (id: number, colori: string[]) => Promise<string>;
   salvaAction?: (input: Modifica) => Promise<string>;
 }
@@ -68,8 +72,9 @@ const conteggioVista = (opzioni: OpzioniFiltri | null, vista: Vista): number | n
 
 const bytes = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
 
-export function ArchivioAi({ ruolo, originaliDallApp, drive, coloriAction, salvaAction, repository: fornito }: Props) {
+export function ArchivioAi({ ruolo, originaliDallApp, drive, tagAction, scattoAction, coloriAction, salvaAction, repository: fornito }: Props) {
   const repository = useMemo(() => fornito ?? creaArchivioRepository(createClient(), ruolo), [fornito, ruolo]);
+  const [modificaTag, setModificaTag] = useState(false);
   const [gestione, setGestione] = useState<Album | "guida">();
   const admin = ruolo === "admin";
 
@@ -581,7 +586,7 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, coloriAction, salva
         : !cartelle.length ? <p>{cartella?.totale ? "Nessuna sottocartella." : "Nessuna foto in questa cartella."}</p>
         : <div className={cartella ? styles.gruppi : styles.cartelle}>
           {(gruppiOrdinati ?? cartelle).map((voce) => {
-            const { titolo, anno } = titoloCartella(voce.nome);
+            const { titolo, anno, localita } = infoGruppo(voce);
             const src = voce.copertina && link[voce.copertina];
             const href = "id" in voce ? `?cartella=${voce.id}` : `${tutte}&shooting=${encodeURIComponent(voce.nome)}`;
             return (
@@ -593,12 +598,15 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, coloriAction, salva
                     rinnovaLink(voce.copertina);
                   }} onLoad={(evento) => { evento.currentTarget.hidden = false; }} />}
                 </span>
-                <span className={styles.nomeCartella}>{titolo}</span>
-                <span className={styles.numeroFoto}>{anno && <>{anno} · </>}{foto(voce.totale)}</span>
+                <span className={styles.rigaAlbum}>
+                  <span className={styles.nomeCartella}>{titolo}</span>
+                  <span className={styles.contatoreAlbum} aria-label={foto(voce.totale)}>{numero(voce.totale)}</span>
+                </span>
+                {(anno || localita) && <span className={styles.numeroFoto}>{[anno, localita].filter(Boolean).join(" | ")}</span>}
               </a>
               {admin && salvaAction && (categoria === "Shooting" || categoria === "Progetto") &&
                 <button className={styles.matita} title="Modifica cartella" aria-label={`Modifica cartella ${voce.nome}`}
-                  onClick={() => setGestione({ categoria, nome: voce.nome })}>
+                  onClick={() => setGestione({ categoria, nome: voce.nome, scatto: voce.scatto, annoManuale: voce.annoManuale, localita })}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
                     <path d="M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/>
                   </svg>
@@ -698,7 +706,7 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, coloriAction, salva
                     type="checkbox"
                     checked={scelta}
                     onChange={(evento) => scegli(immagine, evento.target.checked)}
-                    aria-label={`Seleziona ${immagine.nomeFile} per il download`}
+                    aria-label={`Seleziona ${immagine.nomeFile}`}
                   />
                   <span aria-hidden="true"><IconaSpunta /></span>
                 </label>
@@ -781,6 +789,8 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, coloriAction, salva
                 <strong>{foto(quanteScelte)}</strong> {quanteScelte === 1 ? "selezionata" : "selezionate"}
               </p>
               <div className={styles.barraScelteAzioni}>
+                {admin && tagAction && <button type="button" className={styles.bottoneChiaro}
+                  onClick={() => setModificaTag(true)}>Modifica tag</button>}
                 <button
                   type="button"
                   className={styles.bottoneChiaro}
@@ -816,7 +826,26 @@ export function ArchivioAi({ ruolo, originaliDallApp, drive, coloriAction, salva
       ) : null}
 
       <p className={styles.avviso} role="status" aria-live="polite" data-visibile={avviso ? "si" : "no"} data-alto={quanteScelte > 0 ? "si" : "no"}>{avviso}</p>
-      {admin && drive && salvaAction && gestione && <Gestione album={gestione} foto={drive.foto}
+      {admin && tagAction && modificaTag && <ModificaTag
+        totale={scelte.size} prodotti={prodotti} tipi={opzioni?.tipologie ?? []}
+        daRivedere={[...scelte.values()].filter(f => f.stato === "auto" && !f.visibile).length}
+        chiudi={() => setModificaTag(false)}
+        salva={async tag => {
+          const errore = await tagAction([...scelte.keys()], tag);
+          if (!errore) {
+            setAvviso(`Tag aggiornati su ${foto(scelte.size)}`);
+            setModificaTag(false);
+            setScelte(new Map());
+            setTentativo(v => v + 1);
+          }
+          return errore;
+        }} />}
+      {admin && drive && salvaAction && gestione && <Gestione album={gestione === "guida" ? gestione : {
+          ...gestione, scatto: cartella?.gruppi.find(g => g.nome === gestione.nome)?.scatto ?? gestione.scatto,
+        }} foto={drive.foto}
+        daLeggere={gestione === "guida" ? [] : (opzioni?.senzaScatto ?? [])
+          .filter(f => f.nome === gestione.nome && f.categoria === gestione.categoria).map(f => f.id)}
+        leggi={scattoAction} aggiorna={() => setTentativo(v => v + 1)}
         salva={salvaAction} chiudi={() => setGestione(undefined)} fatto={(nuova) => {
           setGestione(undefined);
           setCategoria(nuova.categoria);
