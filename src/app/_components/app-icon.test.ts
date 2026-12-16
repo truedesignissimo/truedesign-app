@@ -3,6 +3,7 @@ import { getAppDisplayName, getAppIconKey } from "./app-icon-model";
 
 describe("app icon mapping", () => {
   it.each([
+    ["/apps/configuratore-3d", "cube"],
     ["/apps/analisi-competitor", "search"],
     ["/apps/true-tetris-pallet", "tetris"],
     ["/apps/true-generatore-offerte", "calculator"],

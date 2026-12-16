@@ -26,7 +26,7 @@ export default function HeroReveal() {
       const frame = root.firstElementChild!;
       const end = () => root.offsetHeight - frame.clientHeight;
       function updateHeader() {
-        const overApps = access.getBoundingClientRect().top <= header.offsetHeight / 2;
+        const overApps = access.hasAttribute('data-gallery') && access.getBoundingClientRect().top <= header.offsetHeight / 2;
         header.toggleAttribute("data-workspace", overApps);
         header.dataset.tone = overApps ? "light" : "dark";
       }

@@ -1,6 +1,7 @@
 import { getAppIconKey, type AppIconKey } from "./app-icon-model";
 
 const VIEWBOX_BY_ICON: Record<AppIconKey, string> = {
+  cube: "0 0 170 170",
   search: "-170.08 0 170.08 170.08",
   tetris: "0 0 170.08 170.08",
   calculator: "170.08 0 170.08 170.08",
@@ -11,6 +12,15 @@ const VIEWBOX_BY_ICON: Record<AppIconKey, string> = {
 };
 
 function IconArtwork({ icon }: { icon: AppIconKey }) {
+  if (icon === "cube") {
+    return (
+      <path
+        fill="none" stroke="currentColor" strokeWidth="4.1" strokeLinejoin="round"
+        d="M85 31 132 58V112L85 139 38 112V58Z M38 58 85 85 132 58 M85 85V139"
+      />
+    );
+  }
+
   if (icon === "computer") {
     return (
       <g fill="none" stroke="currentColor" strokeWidth="4.1" strokeLinecap="round" strokeLinejoin="round">
@@ -77,12 +87,19 @@ function IconArtwork({ icon }: { icon: AppIconKey }) {
   );
 }
 
+const centered: Partial<Record<AppIconKey,string>> = {
+  computer:"-3 -11 176 176", calculator:"204 6 142 142", tetris:"9 7 140 140",
+  checklist:"587 6 141 141", conversation:"395 6 141 141", search:"-169 -1 140 140",
+};
+
 export default function AppIcon({
+  compact,
   url,
   className,
 }: {
   url: string | null;
   className?: string;
+  compact?: boolean;
 }) {
   const icon = getAppIconKey(url);
   if (!icon) return null;
@@ -93,7 +110,7 @@ export default function AppIcon({
       className={className}
       fill="currentColor"
       focusable="false"
-      viewBox={VIEWBOX_BY_ICON[icon]}
+      viewBox={(compact && centered[icon]) || VIEWBOX_BY_ICON[icon]}
     >
       <IconArtwork icon={icon} />
     </svg>
