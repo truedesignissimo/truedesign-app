@@ -1,15 +1,16 @@
 import { expect, test } from "vitest";
-import { accessLabel, editorial } from "./gallery";
+import { appTone } from "./gallery";
 
-test("editorial copy keeps the real app title and handles new apps", () => {
-  expect(editorial("Tetris Pallet", "/apps/true-tetris-pallet").copy).toContain("scatole");
-  expect(editorial("App Nuova", "/apps/new", "Prova")).toMatchObject({
-    first:"App", last:"Nuova", copy:"Prova"
-  });
-  expect(editorial("Unica", "/apps/unica").last).toBe("");
+test("CMF tones follow the app even with a query or trailing slash", () => {
+  expect(appTone("/apps/configuratore-3d/?lang=en")).toBe("#214861");
+  expect(appTone("/apps/unknown")).toBe("#302515");
 });
 
-test("uses existing access values and omits unknown labels", () => {
-  expect(["pubblica", "cliente", "interno", null, "other"].map(accessLabel))
-    .toEqual(["Pubblica", "Clienti", "Team True", undefined, undefined]);
+test("white type has at least 4.5:1 contrast on every background", () => {
+  for (const slug of ["archivio-ai","archivio-pc","configuratore-3d","true-generatore-offerte",
+    "true-tetris-pallet","true-sondaggio-iconici","prenotazione-sale-riunioni","analisi-competitor"]) {
+    const rgb = appTone("/apps/"+slug).slice(1).match(/../g)!.map(x=>parseInt(x,16)/255);
+    const [r,g,b] = rgb.map(x=>x<=.04045 ? x/12.92 : ((x+.055)/1.055)**2.4);
+    expect(1.05/(.05+.2126*r+.7152*g+.0722*b)).toBeGreaterThanOrEqual(4.5);
+  }
 });

@@ -5,7 +5,9 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import AppIcon from "../app-icon";
 import { getAppDisplayName, getAppIconKey } from "../app-icon-model";
-import AppCard, { type GalleryApp } from "./AppCard";
+import { appTone } from "./gallery";
+
+type GalleryApp = { id:string; name:string; url:string };
 import s from "./gallery.module.css";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -44,11 +46,11 @@ export default function AppsGallery({ apps }: { apps: GalleryApp[] }) {
   }
 
   if (!count) return null;
+  const title = getAppDisplayName(apps[active].name, apps[active].url);
   return (
     <section ref={section} id="accesso" aria-label="Le tue app" className={s.gallery}
       style={{height: count === 1 ? "100svh" : (100 + 55 * count) + "svh"}}>
-      <div className={s.stage}>
-        {apps.map((app,i) => <AppCard key={app.id} app={app} active={active === i} />)}
+      <div className={s.stage} style={{ backgroundColor:appTone(apps[active].url) }}>
         <nav className={s.rail} aria-label="Seleziona applicazione">
           {apps.map((app,i) => {
             const name = getAppDisplayName(app.name, app.url);
@@ -61,8 +63,8 @@ export default function AppsGallery({ apps }: { apps: GalleryApp[] }) {
         <div className={s.counter}>Le tue app<span>{pad(active+1)} / {pad(count)}</span></div>
         <h2 className={s.caption} aria-live="polite">
           <a href={apps[active].url}>
-            <span key={apps[active].id}>{getAppDisplayName(apps[active].name, apps[active].url)}</span>
-            <small aria-hidden="true">↗</small>
+            <span key={apps[active].id} data-long={title.length > 18}>{title}</span>
+            <small aria-hidden="true">{title} ↗</small>
           </a>
         </h2>
       </div>
