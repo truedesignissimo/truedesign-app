@@ -64,6 +64,12 @@
   background:radial-gradient(ellipse 66% 52% at 19% 50%, #fff9 0%, #fff8 46%, transparent 100%);
 }
 .title { isolation:isolate; }
+.payoff {
+  display:block;
+  margin-top:clamp(12px,1.4vw,24px);
+  font:400 clamp(16px,1.8vw,32px)/1.25 "Suisse Intl",Arial,sans-serif;
+  letter-spacing:-.02em;
+}
 .cue {
   position:absolute; left:var(--edge); bottom:4svh; color:white;
   display:flex; align-items:center; min-height:44px; gap:16px;
@@ -106,4 +112,7 @@
   .mask, .cue { display:none; }
   .title { opacity:1; }
   .page * { transition:none !important; }
+}
+@media (min-width:768px) {
+  .workspace[data-gallery] .copy { position:sticky; top:24svh; align-self:start; }
 }

@@ -4,21 +4,21 @@
   padding: 6px 5vw 6px 6px;
 }
 
-.track, .grid {
+.grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 248px), 1fr));
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(48px, 9svh, 112px);
 }
 
 .card {
   width:100%; min-width:0; color:#302515; text-decoration:none;
   container-type:inline-size;
-  --amount:var(--horizontal,var(--open,1));
+  --amount:var(--open,1);
   scroll-margin-top:110px;
 }
 .card:focus-visible { --amount:1; outline:2px solid currentColor; outline-offset:3px; }
 .card h3 {
-  font-size:clamp(28px,10.5cqw,76px); line-height:1;
+  font-size:clamp(28px,9cqw,76px); line-height:1;
   font-weight:500; letter-spacing:-.04em; overflow-wrap:anywhere; margin:0;
 }
 .card h3 > span { display:block; }
@@ -30,7 +30,7 @@
   background:linear-gradient(130deg,#d8ad55,#755e38);
   clip-path:inset(calc((1 - var(--amount)) * 38%) 0 round 16px);
 }
-.media img { object-fit:cover; transform:translateX(var(--parallax,0%)) scale(1.2); }
+.media img { object-fit:cover; transform:scale(1.04); }
 .card p { font-size:clamp(16px,4cqw,20px); line-height:1.4; max-width:42ch; margin:20px 0; }
 .meta {
   display:flex; align-items:center; justify-content:space-between;
@@ -47,47 +47,4 @@
 }
 @media(min-width:768px) {
   .grid .card:only-child { max-width:clamp(280px, calc(80svh - 144px), 38vw); }
-}
-.progress { display:none; }
-
-@media (min-width: 768px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
-  .track {
-    position: relative;
-    display: flex;
-    --width: clamp(380px, 38vw, calc((100svh - 172px) * .8));
-    padding-left: max(0px, calc(33.333% - var(--width) / 2));
-  }
-
-  .track .card {
-    flex: none;
-    width: min(100%, var(--width));
-    transition: opacity 240ms, transform 240ms;
-  }
-
-  .track .card:not([data-active], :focus-visible) {
-    opacity: .72;
-    transform: scale(.92);
-  }
-
-  .progress {
-    display: block;
-    font-variant-numeric: tabular-nums;
-    margin-top: 32px;
-    max-width: 240px;
-    border-bottom: 1px solid #d8ad55;
-  }
-
-  .progress::after {
-    content: "";
-    display: block;
-    height: 2px;
-    background: currentColor;
-    margin: 12px 0 -1px;
-    transform-origin: left;
-    transform: scaleX(var(--gallery-fill, 0));
-  }
-}
-
-@media (max-width: 767px) {
-  .track, .grid { grid-template-columns: minmax(0, 1fr); }
 }

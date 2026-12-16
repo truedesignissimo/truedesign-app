@@ -11,7 +11,6 @@ import s from "./home.module.css";
 
 const desktop = scrollGeometry(false);
 const mobile = scrollGeometry(true);
-const title = <>Extraordinary.<br/>Everyday.</>;
 
 export default function HeroReveal() {
   const ref = useRef<HTMLElement>(null);
@@ -74,7 +73,11 @@ export default function HeroReveal() {
       <div data-mask="" aria-hidden="true" className={s.mask}>
         <span data-portal="">Extra<b>o</b>rdinary.<br/>Everyday.</span>
       </div>
-      <h1 className={s.title}><span data-claim="">{title}</span></h1>
+      <h1 className={s.title}>
+        <span data-claim="">truedesign.app
+          <span className={s.payoff} lang="en">Smart tools. Extraordinary work.</span>
+        </span>
+      </h1>
       <a className={s.cue} href="#accesso">Scorri <span aria-hidden="true">↓</span></a>
     </div>
   </section>;
