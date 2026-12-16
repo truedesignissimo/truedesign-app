@@ -1,19 +1,10 @@
 .gallery { position:relative; z-index:1; background:#302515; color:white; }
 .stage {
   position:sticky; top:0; height:100svh; overflow:hidden; isolation:isolate;
-  display:grid; grid-template-rows:1fr auto; justify-items:center;
-  padding:clamp(76px,11svh,120px) 5vw 6svh;
-}
-.photo, .stage::before { position:absolute; inset:0; z-index:-2; }
-.photo { background:#302515; opacity:0; transition:opacity 0s .65s; }
-.photo[data-active=true] { opacity:1; z-index:-1; transition:opacity .65s; }
-.photo img { object-fit:cover; transition:transform 1.4s ease-out; transform:scale(1.055); }
-.photo[data-active=true] img { transform:scale(1); }
-.stage::before {
-  content:""; z-index:0; pointer-events:none;
-  background:radial-gradient(ellipse 32% 26% at 4% 50%, #160e0599, transparent), linear-gradient(#130e0726, #130e071a 40%, #130e07a6 79%, #130e07cc);
+  display:grid; place-items:center; transition:background-color .55s ease;
 }
 .rail {
+  grid-area:1/1; z-index:1;
   position:relative; align-self:center; display:flex; flex-direction:column; gap:4px;
   max-height:52svh; overflow:auto; scrollbar-width:none; padding:6px; border-radius:20px;
   background:#211b1599; backdrop-filter:blur(16px);
@@ -30,27 +21,32 @@
 .rail button:active svg { transform:scale(.94); }
 .rail button:focus-visible { outline-offset:-3px; }
 .caption {
-  position:relative; margin:2svh 0 0; text-align:center;
-  font:400 min(7vw,10svh)/1.02 "Suisse Intl",Arial,sans-serif;
-  letter-spacing:-.045em; text-wrap:balance; overflow-wrap:anywhere; color:white;
+  grid-area:1/1; width:100%; margin:0; color:white; text-align:center;
+  font:400 min(16vw,24svh)/.91 "Suisse Intl",Arial,sans-serif;
+  letter-spacing:-.045em; text-wrap:balance;
 }
-.caption a { display:inline-flex; align-items:center; min-height:44px; color:inherit; text-decoration:none; }
-.caption span { animation:rise .46s cubic-bezier(.2,.7,.2,1); }
-.caption small { margin-left:.5em; font-size:.45em; transition:transform .22s; }
-.caption a:is(:hover,:focus-visible) small { transform:translate(12%,-12%); }
-.counter {
-  position:absolute; top:46%; left:5vw; display:grid; gap:8px;
-  font-size:14px; font-variant-numeric:tabular-nums; text-shadow:0 1px 5px #000;
+.caption a { display:block; color:inherit; text-decoration:none; }
+.caption span {
+  display:block; scale:.92; animation:rise .5s cubic-bezier(.2,.7,.2,1);
+  font-size:min(14vw,23svh); overflow-wrap:anywhere;
 }
-.counter span { font-size:20px; }
-@keyframes rise { from { opacity:0; transform:translateY(.25em); } }
+.caption span[data-long=true] { font-size:min(12vw,20svh); }
+.caption small, .counter {
+  position:absolute; bottom:5svh; min-height:44px; display:flex; align-items:center;
+  font:400 16px/1.2 "Suisse Intl",Arial,sans-serif; letter-spacing:-.015em;
+}
+.caption small { right:5vw; transition:transform .22s; }
+.caption a:is(:hover,:focus-visible) small { transform:translateY(-4px); text-decoration:underline; }
+.counter { left:5vw; gap:16px; font-variant-numeric:tabular-nums; }
+@keyframes rise { from { opacity:0; transform:translateY(.16em); } }
 @media(max-width:767px) {
-  .caption { font-size:min(10vw,6svh); min-height:2.1em; display:grid; align-items:center; }
-  .counter { font-size:12px; }
-  .counter span { font-size:16px; }
+  .caption small, .counter { font-size:14px; }
+  .counter { font-size:0; gap:0; }
+  .counter span { font-size:14px; }
+  .caption small { max-width:66vw; text-align:right; }
 }
 @media(max-height:500px) { .rail { max-height:40svh; } }
 @media(prefers-reduced-motion:reduce) {
-  .stage * { transition:none; animation:none; }
+  .stage, .stage * { transition:none; animation:none; }
   .rail button:hover svg, .caption a:hover small { transform:none; }
 }
