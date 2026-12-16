@@ -236,10 +236,14 @@ export function creaArchivioRepository(supabase: SupabaseClient, ruolo: Ruolo = 
     async prodotti(): Promise<ProdottoAddestrato[]> {
       if (ruolo !== "admin") return [];
       const righe = (esito(await supabase.rpc("archivio_ai_prodotti"), "Lettura dei prodotti") as Riga[] | null) ?? [];
-      return righe
+      const catalogo = righe
         .map((riga) => ({ prodotto: testo(riga.concept) ?? "", collezione: testo(riga.collection) ?? "" }))
-        .filter((voce) => voce.prodotto && voce.collezione)
-        .sort((a, b) => a.prodotto.localeCompare(b.prodotto, "it", { sensitivity: "base" }));
+        .filter((voce) => voce.prodotto && voce.collezione);
+      // Solo per assegnazioni manuali, senza aggiungere esempi di addestramento.
+      if (!catalogo.some(v => v.collezione.toLowerCase() === "fender coffee")) {
+        catalogo.push({ prodotto: "Fender Coffee", collezione: "Fender Coffee" });
+      }
+      return catalogo.sort((a, b) => a.prodotto.localeCompare(b.prodotto, "it", { sensitivity: "base" }));
     },
 
     /** Link temporanei per i file del bucket privato: percorso → indirizzo. */

@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { creaArchivioRepository } from "./archivio-repository";
 import { modificheTag, type Tag } from "../domain/tag";
 import { leggiScatto } from "../domain/scatto";
 import { rispondiOriginale } from "../domain/originale";
@@ -73,10 +74,11 @@ export async function modificaTag(ids: number[], tag: Tag) {
   if (!Array.isArray(ids) || !ids.length || ids.length > 500 || new Set(ids).size !== ids.length ||
       ids.some(id => !Number.isSafeInteger(id) || id < 1)) return "Seleziona da 1 a 500 foto.";
   const client = await createClient();
-  const catalogo = tag?.prodotto ? await client.rpc("archivio_ai_prodotti") : null;
-  if (catalogo?.error) return "Catalogo non disponibile.";
-  const patch = modificheTag(tag, (catalogo?.data ?? []).map((p: { concept: string; collection: string }) =>
-    ({ prodotto: p.concept, collezione: p.collection })));
+  const catalogo = tag?.prodotto
+    ? await creaArchivioRepository(client, "admin").prodotti().catch(() => null)
+    : [];
+  if (!catalogo) return "Catalogo non disponibile.";
+  const patch = modificheTag(tag, catalogo);
   if (!patch) return "Controlla i valori selezionati.";
   if (tag.prodotto) {
     const { data: { user } } = await client.auth.getUser();

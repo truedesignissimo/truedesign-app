@@ -337,3 +337,12 @@ it.each([
     ["range", PER_PAGINA, 2 * PER_PAGINA - 1],
   ]);
 });
+
+it("include Fender Coffee una sola volta nel catalogo manuale anche dopo un futuro addestramento", async () => {
+  const voce = { concept: "Fender Coffee", collection: "Fender Coffee" };
+  for (const data of [[], [voce]]) {
+    const client = { rpc: async () => ({ data, error: null }) };
+    const catalogo = await creaArchivioRepository(client as unknown as Parameters<typeof creaArchivioRepository>[0], "admin").prodotti();
+    expect(catalogo).toEqual([{ prodotto: "Fender Coffee", collezione: "Fender Coffee" }]);
+  }
+});
