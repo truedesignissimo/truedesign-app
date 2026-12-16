@@ -47,6 +47,7 @@ export default async function Home() {
     <main className={s.page}>
       <HomeHeader signedIn={Boolean(user)} admin={Boolean(user && profile?.is_admin)} />
       <HeroReveal />
+      {approved && workspaceApps.length > 0 ? <AppsGallery apps={workspaceApps} /> :
       <section id="accesso" data-gallery="" className={s.workspace} aria-labelledby="workspace-title">
         <div className={s.copy}>
           <p>Le tue app</p>
@@ -58,12 +59,10 @@ export default async function Home() {
           </> : !user && <a href="/login">Accedi <span aria-hidden="true">↗</span></a>}
         </div>
         <div className={s.content}>
-          {approved ? workspaceApps.length
-            ? <AppsGallery apps={workspaceApps} />
-            : <p>Le app assegnate compariranno qui.</p>
+          {approved ? <p>Le app assegnate compariranno qui.</p>
             : <HomeLogin isAuthenticated={Boolean(user)} />}
         </div>
-      </section>
+      </section>}
       <footer className="home-footer">
         <Brand />
         <p>Extraordinary. Everyday.</p>

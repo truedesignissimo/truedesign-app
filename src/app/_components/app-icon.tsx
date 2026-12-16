@@ -87,12 +87,19 @@ function IconArtwork({ icon }: { icon: AppIconKey }) {
   );
 }
 
+const centered: Partial<Record<AppIconKey,string>> = {
+  computer:"-3 -11 176 176", calculator:"204 6 142 142", tetris:"9 7 140 140",
+  checklist:"587 6 141 141", conversation:"395 6 141 141", search:"-169 -1 140 140",
+};
+
 export default function AppIcon({
+  compact,
   url,
   className,
 }: {
   url: string | null;
   className?: string;
+  compact?: boolean;
 }) {
   const icon = getAppIconKey(url);
   if (!icon) return null;
@@ -103,7 +110,7 @@ export default function AppIcon({
       className={className}
       fill="currentColor"
       focusable="false"
-      viewBox={VIEWBOX_BY_ICON[icon]}
+      viewBox={(compact && centered[icon]) || VIEWBOX_BY_ICON[icon]}
     >
       <IconArtwork icon={icon} />
     </svg>
