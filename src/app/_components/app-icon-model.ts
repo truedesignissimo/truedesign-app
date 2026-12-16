@@ -1,4 +1,5 @@
 export type AppIconKey =
+  | "cube"
   | "search"
   | "tetris"
   | "calculator"
@@ -8,6 +9,7 @@ export type AppIconKey =
   | "checklist";
 
 const ICON_BY_URL: Record<string, AppIconKey> = {
+  "/apps/configuratore-3d": "cube",
   "/apps/analisi-competitor": "search",
   "/apps/true-tetris-pallet": "tetris",
   "/apps/true-generatore-offerte": "calculator",
