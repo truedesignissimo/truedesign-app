@@ -20,6 +20,7 @@
   background:linear-gradient(#000c, #0009 45%, transparent);
 }
 .header[data-workspace] { background:#f8f4ed; }
+.header[data-guest]::before, .header[data-guest] .actions { display:none; }
 .header :global(.brand) { min-height:44px; min-width:44px; }
 .header :global(.brand-logo) { width: clamp(54px,6.4vw,107px); height:auto; transition:filter .2s; }
 .header[data-tone=dark] :global(.brand-logo) { filter: brightness(0) invert(1); }

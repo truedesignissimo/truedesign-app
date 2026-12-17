@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 import { recordWorkspaceAccess } from "../login/actions";
 
-export default function HomeLogin({ isAuthenticated }: { isAuthenticated: boolean }) {
+export default function HomeLogin({ isAuthenticated, onRegister }: { isAuthenticated: boolean; onRegister?: () => void }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -78,11 +78,11 @@ export default function HomeLogin({ isAuthenticated }: { isAuthenticated: boolea
       </div>
       {error && <p className="home-login-error" role="alert">{error}</p>}
       <button className="home-login-submit" type="submit" disabled={loading}>
-        {loading ? "Accesso…" : "Entra nel tuo spazio"} <span>↗</span>
+        {loading ? "Accesso…" : onRegister ? "Accedi" : <>Entra nel tuo spazio <span>↗</span></>}
       </button>
       <div className="home-login-meta">
-        <a href="/registrati">Crea un account</a>
-        <a href="/recupera-password">Hai dimenticato la password?</a>
+        {onRegister ? <><button type="button" onClick={onRegister}>Crea nuovo account</button><span aria-hidden="true">|</span></> : <a href="/registrati">Crea un account</a>}
+        <a href="/recupera-password">{onRegister ? "Recupero password" : "Hai dimenticato la password?"}</a>
       </div>
     </form>
   );
