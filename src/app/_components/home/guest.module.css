@@ -2,7 +2,7 @@
   --tone:#45302a;
   position:relative; z-index:1; min-height:100svh; overflow:clip;
   display:grid; grid-template-columns:1fr 1fr; align-items:center;
-  padding:112px 5vw 100px; color:#fff9ef; background:var(--tone);
+  padding:112px max(5vw, calc((100vw - 1060px) / 2)) 100px; color:#fff9ef; background:var(--tone);
   transition:background-color .45s;
 }
 .guest[data-mode=register], .guest[data-mode=choose]:has([data-choice=register]:is(:hover,:focus-visible)) { --tone:#864736; }
@@ -19,10 +19,10 @@
 .guest:not([data-mode=choose]) i,
 .guest[data-mode=register] [data-choice=login],
 .guest[data-mode=login] [data-choice=register] { opacity:0; }
-.guest[data-mode=register] [data-choice=register] { transform:translateX(-13vw); }
-.guest[data-mode=login] [data-choice=login] { transform:translateX(13vw); }
-.panel { width:min(100%,440px); animation:enter .55s .18s both; }
-.guest[data-mode=register] .panel { grid-column:2; justify-self:end; }
+.guest[data-mode=register] [data-choice=register] { transform:translateX(-5vw); }
+.guest[data-mode=login] [data-choice=login] { transform:translateX(5vw); }
+.panel { width:min(100%,400px); justify-self:center; animation:enter .55s .18s both; }
+.guest[data-mode=register] .panel { grid-column:2; }
 .panel form { display:grid; gap:16px; }
 .panel form label { display:block; font:400 16px/1.2 "Suisse Intl",Arial,sans-serif; color:inherit; text-transform:none; letter-spacing:0; }
 .panel form input {
@@ -49,14 +49,14 @@
 .guest:not([data-mode=choose]) .signature span { visibility:visible; }
 @keyframes enter { from { opacity:0; transform:translateY(18px); } }
 @media(max-width:760px) {
-  .guest { grid-template-columns:100%; }
+  .guest { grid-template-columns:100%; padding-inline:9vw; }
   .choices { font-size:12vw; }
   .guest:not([data-mode=choose]) { padding-top:calc(118px + 15vw); }
   .choices { height:12vw; top:calc(50% - 6vw); transition:top .75s cubic-bezier(.2,.8,.2,1); }
   .guest:not([data-mode=choose]) .choices { top:96px; }
   .guest[data-mode=register] .panel, .guest .panel { grid-column:1; justify-self:center; }
-  .guest[data-mode=register] [data-choice=register] { transform:translateX(-10vw); }
-  .guest[data-mode=login] [data-choice=login] { transform:translateX(10vw); }
+  .guest[data-mode=register] [data-choice=register] { transform:translateX(-3vw); }
+  .guest[data-mode=login] [data-choice=login] { transform:translateX(3vw); }
   .signature { font-size:12px; }
   .panel form > div:last-child { flex-direction:row; gap:6px; font-size:13px; }
 }
