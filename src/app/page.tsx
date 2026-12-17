@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
 import Brand from "./_components/brand";
 import HomeLogin from "./_components/home-login";
+import GuestAccess from "./_components/home/GuestAccess";
 import HomeHeader from "./_components/home/HomeHeader";
 import HeroReveal from "./_components/home/HeroReveal";
 import AppsGallery from "./_components/home/AppsGallery";
@@ -47,7 +48,7 @@ export default async function Home() {
     <main className={s.page}>
       <HomeHeader signedIn={Boolean(user)} admin={Boolean(user && profile?.is_admin)} />
       <HeroReveal />
-      {approved && workspaceApps.length > 0 ? <AppsGallery apps={workspaceApps} /> :
+      {!user ? <GuestAccess /> : approved && workspaceApps.length > 0 ? <AppsGallery apps={workspaceApps} /> :
       <section id="accesso" data-gallery="" className={s.workspace} aria-labelledby="workspace-title">
         <div className={s.copy}>
           <p>Le tue app</p>
@@ -56,7 +57,7 @@ export default async function Home() {
           </h2>
           {approved ? <>
             <span>Usa subito le app.</span>
-          </> : !user && <a href="/login">Accedi <span aria-hidden="true">↗</span></a>}
+          </> : null}
         </div>
         <div className={s.content}>
           {approved ? <p>Le app assegnate compariranno qui.</p>

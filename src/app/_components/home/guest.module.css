@@ -1,0 +1,63 @@
+.guest {
+  --tone:#45302a;
+  position:relative; z-index:1; min-height:100svh; overflow:clip;
+  display:grid; grid-template-columns:1fr 1fr; align-items:center;
+  padding:112px 5vw 100px; color:#fff9ef; background:var(--tone);
+  transition:background-color .45s;
+}
+.guest[data-mode=register], .guest[data-mode=choose]:has([data-choice=register]:is(:hover,:focus-visible)) { --tone:#864736; }
+.guest[data-mode=login], .guest[data-mode=choose]:has([data-choice=login]:is(:hover,:focus-visible)) { --tone:#214861; }
+.guest button { border:0; background:none; padding:0; color:inherit; font:inherit; cursor:pointer; min-height:44px; }
+.choices {
+  position:absolute; inset:0; display:flex; justify-content:center; align-items:center;
+  gap:3.5vw; font:400 11vw/1 "Suisse Intl",Arial,sans-serif; pointer-events:none;
+}
+.choices button { letter-spacing:-.045em; pointer-events:auto; transition:transform .75s cubic-bezier(.2,.8,.2,1), opacity .32s; }
+.choices i { width:2px; height:.86em; background:currentColor; transition:opacity .25s; }
+.choices button:disabled { pointer-events:none; opacity:1; -webkit-text-fill-color:currentColor; }
+.guest[data-mode=choose] .choices:has(:is(:hover,:focus-visible)) button:not(:hover,:focus-visible) { opacity:.58; }
+.guest:not([data-mode=choose]) i,
+.guest[data-mode=register] [data-choice=login],
+.guest[data-mode=login] [data-choice=register] { opacity:0; }
+.guest[data-mode=register] [data-choice=register] { transform:translateX(-13vw); }
+.guest[data-mode=login] [data-choice=login] { transform:translateX(13vw); }
+.panel { width:min(100%,440px); animation:enter .55s .18s both; }
+.guest[data-mode=register] .panel { grid-column:2; justify-self:end; }
+.panel form { display:grid; gap:16px; }
+.panel form label { display:block; font:400 16px/1.2 "Suisse Intl",Arial,sans-serif; color:inherit; text-transform:none; letter-spacing:0; }
+.panel form input {
+  display:block; width:100%; min-width:0; min-height:44px; color:inherit;
+  border:0; border-radius:0; border-bottom:1px solid #fff9ef99; background:none;
+  padding:6px 0; font:inherit; font-size:20px;
+}
+.panel form input:focus { border-color:white; outline:none; box-shadow:0 1px currentColor; }
+.panel input::placeholder { color:transparent; }
+.panel form button[type=submit] {
+  margin-top:12px; min-height:56px; justify-content:center; border-radius:50px;
+  background:#fff9ef; color:var(--tone); transition:transform .2s;
+}
+.panel form button[type=submit]:hover:not(:disabled) { transform:translateY(-3px); background:white; }
+.panel form button:disabled { opacity:.65; cursor:wait; }
+.panel form > div:last-child { display:flex; justify-content:center; gap:10px; align-items:center; font-size:14px; }
+.panel form a { display:inline-flex; align-items:center; min-height:44px; color:inherit; font:inherit; }
+.panel a:hover, .guest button[type=button]:hover, .back:hover { text-decoration:underline; }
+.panel [role=alert] { color:white; background:#0003; padding:12px; }
+.signature, .guest .back { position:absolute; bottom:4svh; left:5vw; right:5vw; font-size:15px; }
+.signature { display:flex; justify-content:space-between; pointer-events:none; }
+.guest .back { right:auto; z-index:1; transform:translateY(12px); }
+.guest:not([data-mode=choose]) .signature { visibility:hidden; }
+.guest:not([data-mode=choose]) .signature span { visibility:visible; }
+@keyframes enter { from { opacity:0; transform:translateY(18px); } }
+@media(max-width:760px) {
+  .guest { grid-template-columns:100%; }
+  .choices { font-size:12vw; }
+  .guest:not([data-mode=choose]) { padding-top:calc(118px + 15vw); }
+  .choices { height:12vw; top:calc(50% - 6vw); transition:top .75s cubic-bezier(.2,.8,.2,1); }
+  .guest:not([data-mode=choose]) .choices { top:96px; }
+  .guest[data-mode=register] .panel, .guest .panel { grid-column:1; justify-self:center; }
+  .guest[data-mode=register] [data-choice=register] { transform:translateX(-10vw); }
+  .guest[data-mode=login] [data-choice=login] { transform:translateX(10vw); }
+  .signature { font-size:12px; }
+  .panel form > div:last-child { flex-direction:row; gap:6px; font-size:13px; }
+}
+@media(prefers-reduced-motion:reduce) { .panel { animation:none; } }
