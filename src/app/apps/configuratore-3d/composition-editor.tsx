@@ -1,20 +1,21 @@
 'use client';
-import {forwardRef,useEffect,useImperativeHandle,useRef,useState} from 'react';
+import {forwardRef,useEffect,useImperativeHandle,useRef,useState,type ReactNode} from 'react';
 import {CATALOG,cm,layout,totals,type Configuration} from './domain';
 import {elevationSlot} from './elevation';
 import ElevationDrawing from './elevation-drawing';
 import Thumbnail from './thumbnail';
 import ActionButton from './action-button';
+import {popupPoint,type PopupPoint} from './quick-finishes';
 import {MODULE_MIME} from './catalog';
 import type {Selection} from './viewer';
 import styles from './composition-editor.module.css';
 
 export const EXISTING_MODULE_MIME='application/x-true-linea-instance';
 export type CompositionEditorHandle={dropCatalog:(code:string,x:number,y:number)=>boolean};
-type Props={config:Configuration;selection:Selection;onSelect:(selection:Selection)=>void;onActivate:(selection:Selection)=>void;onMove:(id:string,slot:number)=>void;onRemove:(id:string)=>void;onInsert:(code:string,slot:number)=>void;onUndo:()=>void;onNew:()=>void;canUndo:boolean};
+type Props={config:Configuration;selection:Selection;onSelect:(selection:Selection)=>void;onActivate:(selection:Selection,point?:PopupPoint)=>void;onMove:(id:string,slot:number)=>void;onRemove:(id:string)=>void;onInsert:(code:string,slot:number)=>void;onUndo:()=>void;onNew:()=>void;onExample:()=>void;canUndo:boolean;popup:ReactNode};
 
-export default forwardRef<CompositionEditorHandle,Props>(function CompositionEditor({config,selection,onSelect,onActivate,onMove,onRemove,onInsert,onUndo,onNew,canUndo},ref){
- const scroll=useRef<HTMLDivElement>(null),canvas=useRef<HTMLDivElement>(null),dialog=useRef<HTMLDialogElement>(null);
+export default forwardRef<CompositionEditorHandle,Props>(function CompositionEditor({config,selection,onSelect,onActivate,onMove,onRemove,onInsert,onUndo,onNew,onExample,canUndo,popup},ref){
+ const panel=useRef<HTMLElement>(null),scroll=useRef<HTMLDivElement>(null),canvas=useRef<HTMLDivElement>(null),dialog=useRef<HTMLDialogElement>(null);
  const [available,setAvailable]=useState(900),[slot,setSlot]=useState<number|null>(null),[menu,setMenu]=useState<number|null>(null);
  const [dragged,setDragged]=useState<string|null>(null),[ghost,setGhost]=useState<{id:string;x:number;y:number}|null>(null);
  const gesture=useRef<{id:string;x:number;y:number;active:boolean}|null>(null),suppressClick=useRef(false);
@@ -34,9 +35,8 @@ export default forwardRef<CompositionEditorHandle,Props>(function CompositionEdi
  const ghostIndex=ghost?config.modules.findIndex(m=>m.id===ghost.id):-1;
  useImperativeHandle(ref,()=>({dropCatalog:(code,x,y)=>{if(!inside(x,y))return false;onInsert(code,dropSlot(x));return true;}}));
 
- return <section className={styles.editor} aria-label="Editor 2D della composizione">
-  <header className={styles.heading}><div><h2>La tua composizione <span>{config.modules.length} moduli</span></h2><p>Vista frontale 2D. Trascina i moduli per spostarli; usa + per aggiungerne uno.</p></div><div className={styles.actions}><ActionButton action="new" disabled={!config.modules.length} onClick={onNew}/><ActionButton action="undo" disabled={!canUndo} onClick={onUndo}/></div></header>
-  <div className={styles.toolbar}><span>{selected?`LN ${selected.code} · posizione ${selectedIndex+1}`:'Seleziona un modulo per modificarlo.'}</span><div><button disabled={!selected||selectedIndex===0} onClick={()=>selected&&onMove(selected.id,selectedIndex-1)}>Sposta a sinistra</button><button disabled={!selected||selectedIndex===rows.length-1} onClick={()=>selected&&onMove(selected.id,selectedIndex+2)}>Sposta a destra</button><button className={styles.remove} disabled={!selected} onClick={()=>selected&&onRemove(selected.id)}>Rimuovi</button></div></div>
+ return <section ref={panel} className={styles.editor} aria-label="Editor 2D della composizione">
+  <header className={styles.heading}><div><h2>La tua composizione</h2></div><div className={styles.actions}><ActionButton action="example" onClick={onExample}/><ActionButton action="new" disabled={!config.modules.length} onClick={onNew}/><ActionButton action="undo" disabled={!canUndo} onClick={onUndo}/></div></header>
   <div className={styles.scroll} ref={scroll}>
    <div ref={canvas} className={styles.canvas} style={{width,height:drawingPixels+170}}
     onDragOver={e=>{if(e.dataTransfer.types.includes(MODULE_MIME)||e.dataTransfer.types.includes(EXISTING_MODULE_MIME)){e.preventDefault();e.dataTransfer.dropEffect=e.dataTransfer.types.includes(EXISTING_MODULE_MIME)?'move':'copy';setSlot(dropSlot(e.clientX));}}}
@@ -45,7 +45,7 @@ export default forwardRef<CompositionEditorHandle,Props>(function CompositionEdi
     {!rows.length&&<p className={styles.empty}>Aggiungi un modulo con + oppure trascinalo dal catalogo.</p>}
     {rows.map((row,index)=><button key={row.module.id} draggable={false} className={`${styles.module} ${selected?.id===row.module.id?styles.selected:''} ${dragged===row.module.id?styles.dragged:''}`} style={{left:origin+row.x*scale,top:8,width:row.product.width*scale,height:drawingPixels+30}}
      aria-label={`Seleziona LN ${row.module.code}, posizione ${index+1}. Usa le frecce per spostarlo.`} aria-pressed={selected?.id===row.module.id}
-     onClick={()=>{if(suppressClick.current){suppressClick.current=false;return;}onActivate({kind:'module',id:row.module.id});}}
+     onClick={e=>{if(suppressClick.current){suppressClick.current=false;return;}const r=e.currentTarget.getBoundingClientRect();onActivate({kind:'module',id:row.module.id},panel.current?popupPoint(panel.current,e.clientX||r.left+r.width/2,e.clientY||r.top+r.height/2):undefined);}}
      onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();onSelect({kind:'module',id:row.module.id});onMove(row.module.id,e.key==='ArrowLeft'?index-1:index+2);}}}
      onPointerDown={e=>{if(e.button!==0)return;gesture.current={id:row.module.id,x:e.clientX,y:e.clientY,active:false};e.currentTarget.setPointerCapture(e.pointerId);}}
      onPointerMove={e=>{const g=gesture.current;if(!g||g.id!==row.module.id)return;if(!g.active&&Math.hypot(e.clientX-g.x,e.clientY-g.y)>9){g.active=true;setDragged(g.id);onSelect({kind:'module',id:g.id});}if(g.active){setGhost({id:g.id,x:e.clientX,y:e.clientY});setSlot(inside(e.clientX,e.clientY)?dropSlot(e.clientX):null);const rect=scroll.current?.getBoundingClientRect();if(rect&&e.clientX>rect.right-36)scroll.current?.scrollBy(16,0);else if(rect&&e.clientX<rect.left+36)scroll.current?.scrollBy(-16,0);}}}
@@ -61,7 +61,7 @@ export default forwardRef<CompositionEditorHandle,Props>(function CompositionEdi
     {!!rows.length&&<><div className={styles.dimension} style={{left:origin,width:total.width*scale,top:drawingPixels+138}}><span>{cm(total.width)} cm complessivi</span></div><div className={styles.totalHeight} style={{left:origin-20,top:8+(drawingHeight-total.height)*scale,height:total.height*scale}}><span>{cm(total.height)} cm</span></div><div className={styles.depth}>Profondità 48 cm · Quote in cm</div></>}
    </div>
   </div>
-  <p className={styles.footnote}>Colori sincronizzati con il 3D · Fianchi condivisi · Profondità 48 cm</p>
+  {popup}
   <dialog ref={dialog} className={styles.dialog} aria-labelledby="linea-add-title" onCancel={()=>setMenu(null)} onClose={()=>setMenu(null)} onClick={e=>{if(e.target===e.currentTarget)setMenu(null);}}>
    <div className={styles.dialogHeading}><div><h3 id="linea-add-title">Aggiungi un modulo</h3><p>Posizione {(menu??0)+1} nella composizione</p></div><button aria-label="Chiudi selezione moduli" onClick={()=>setMenu(null)}>×</button></div>
    <div className={styles.choices}>{CATALOG.map(p=><button key={p.code} onClick={()=>{if(menu!==null)onInsert(p.code,menu);setMenu(null);}} aria-label={`Inserisci LN ${p.code} in posizione ${(menu??0)+1}`}><Thumbnail code={p.code}/><strong>LN {p.code}</strong><span>{cm(p.width)} × 48 × {cm(p.height)} cm</span></button>)}</div>

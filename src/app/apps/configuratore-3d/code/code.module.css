@@ -2,3 +2,14 @@
 .plan g[role=button]:focus{outline:none}.plan g[role=button]:focus-visible>polygon{stroke:#31472c;stroke-width:3px;vector-effect:non-scaling-stroke}
 .actions .textAction{width:auto!important;padding:10px 14px!important;font-size:12px!important;white-space:nowrap}@media(max-width:1150px){.planSection>div:first-child{align-items:flex-start;flex-direction:column}.actions{justify-content:flex-start!important}}
 .floating{position:absolute;z-index:5;transform:translate(-50%,-125%);display:flex;gap:2px;padding:4px;background:#fafaf7;border:1px solid #cbd0c2;border-radius:28px;box-shadow:0 3px 12px #0002}.floating button{border:0;background:transparent;border-radius:50%;width:36px;height:36px;font-size:19px;cursor:pointer}.floating button:hover,.floating button:focus-visible{background:#e5e9df}.plan circle[role=button]{cursor:pointer}
+
+/* Shared configurator layout */
+.views{gap:16px}
+.planSection{display:flex;flex-direction:column;padding:16px;min-height:0}
+.planSection>.plan{flex:1;height:100%;margin-top:14px;min-height:400px}
+.planSection>div:first-child{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;min-height:40px}
+.planSection>div:first-child h2{font-size:20px;white-space:nowrap}
+.actions{justify-content:flex-end!important;margin-left:auto}
+@media(min-width:901px){.stage{height:590px}.planSection{height:590px}}
+@media(max-width:900px){.planSection>.plan{height:460px;flex:auto}}
+@media(max-width:500px){.planSection>div:first-child{flex-wrap:wrap}.planSection>.plan{height:380px;min-height:0}}

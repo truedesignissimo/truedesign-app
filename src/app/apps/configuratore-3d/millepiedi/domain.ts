@@ -3,7 +3,7 @@ import outlines from './data/footprints.json';
 import {examples} from './examples';
 export type Point=[number,number];
 export type Pose={x:number;z:number;rotation:number};
-export type Piece=Pose&{id:string;code:string;hostId?:string;side?:1|-1;slot?:number};
+export type Piece=Pose&{id:string;code:string;fabric?:string;wood?:string;hostId?:string;side?:1|-1;slot?:number};
 export type Result={pieces:Piece[];error?:string;snapped?:boolean};
 const radians=(n:number)=>n*Math.PI/180;
 // Rotation follows the SVG plan: clockwise on screen, around the vertical axis.
@@ -111,7 +111,7 @@ function collision(pieces:Piece[],id:string){
  }
  return false;
 }
-export function movePiece(pieces:Piece[],id:string,pose:Pose,options:{snap?:boolean}={}):Result{
+export function movePiece(pieces:Piece[],id:string,pose:Pose,options:{snap?:boolean;allowFree?:boolean}={}):Result{
  const old=pieces.find(p=>p.id===id);if(!old)return {pieces,error:'Elemento non trovato.'};
  if(old.hostId)return {pieces,error:'Questo accessorio segue la seduta. Sposta la seduta oppure cambia il suo lato.'};
  if(![pose.x,pose.z,pose.rotation].every(Number.isFinite))return {pieces,error:'Posizione non valida.'};
@@ -142,7 +142,15 @@ export function movePiece(pieces:Piece[],id:string,pose:Pose,options:{snap?:bool
   if(!collision(next,id))return {pieces:next,snapped:true};
  }
  const next=updated(candidate);
- if(collision(next,id))return {pieces,error:'Gli elementi si sovrappongono. Scegli una posizione libera.'};
+ if(collision(next,id)){
+  if(options.allowFree){
+   for(let distance=.06;distance<=3;distance+=.06)for(let i=0;i<16;i++){
+    const angle=i*Math.PI/8,probe=updated({...candidate,x:candidate.x+distance*Math.cos(angle),z:candidate.z+distance*Math.sin(angle)});
+    if(!collision(probe,id))return {pieces:probe,snapped:false};
+   }
+  }
+  return {pieces,error:'Gli elementi si sovrappongono. Scegli una posizione libera.'};
+ }
  return {pieces:next,snapped:false};
 }
 export function compatibleHosts(pieces:Piece[],code:string){const p=PRODUCT[code];if(!p||!isAttachment(p))return [];
@@ -151,7 +159,7 @@ export function compatibleHosts(pieces:Piece[],code:string){const p=PRODUCT[code
   return true;
  });
 }
-export function addPiece(pieces:Piece[],code:string,point:{x:number;z:number},id:string,hostId?:string):Result{
+export function addPiece(pieces:Piece[],code:string,point:{x:number;z:number},id:string,hostId?:string,allowFree=false):Result{
  const product=PRODUCT[code];if(!Object.prototype.hasOwnProperty.call(PRODUCT,code))return {pieces,error:'Elemento non disponibile.'};
  if(!id||pieces.some(p=>p.id===id))return {pieces,error:'Identificativo elemento non valido.'};
  if(pieces.length>=60)return {pieces,error:'Questa composizione contiene già 60 elementi.'};
@@ -173,7 +181,7 @@ export function addPiece(pieces:Piece[],code:string,point:{x:number;z:number},id
  }
  const piece:Piece={id,code,x:point.x,z:point.z,rotation:0};
  if(![point.x,point.z].every(Number.isFinite))return {pieces,error:'Posizione non valida.'};
- const result=movePiece([...pieces,piece],id,piece);
+ const result=movePiece([...pieces,piece],id,piece,{allowFree});
  return result.error?{pieces,error:result.error}:result;
 }
 export function removePiece(pieces:Piece[],id:string){return pieces.filter(p=>p.id!==id&&p.hostId!==id);}

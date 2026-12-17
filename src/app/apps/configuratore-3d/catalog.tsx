@@ -13,7 +13,7 @@ export default function Catalog({disabled,onAdd,onDrag,onTouchDrop}:Props){
  const strip=useRef<HTMLDivElement>(null);
  return <section className={styles.catalog} aria-label="Catalogo moduli">
   <div className={styles.catalogHeading}>
-   <div><h2>Aggiungi un modulo</h2><p>Trascina nel 3D o nella composizione 2D, oppure seleziona un modulo.</p></div>
+   
    <div className={styles.filters} aria-label="Filtra per altezza">
     {([['all','Tutti'],['0.6','H 60'],['1.03','H 103'],['1.46','H 146']] as const).map(([value,label])=><button key={value} aria-pressed={filter===value} onClick={()=>{setFilter(value);strip.current?.scrollTo({left:0});}}>{label}</button>)}
    </div>

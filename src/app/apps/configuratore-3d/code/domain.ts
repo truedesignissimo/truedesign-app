@@ -2,7 +2,7 @@ import {examplePieces} from './examples';
 import anchors from './anchors.json';
 export type Shape='square'|'rectangle'|'triangle'|'round';
 export type Product={code:string;name:string;width:number;depth:number;shape:Shape};
-export type Piece={id:string;code:string;x:number;z:number;rotation:number;back?:string;backSide?:1|-1;table?:string;tables?:{code:string;foot:number}[]};
+export type Piece={id:string;code:string;x:number;z:number;rotation:number;fabric?:string;wood?:string;back?:string;backSide?:1|-1;table?:string;tables?:{code:string;foot:number}[]};
 export const CATALOG:Product[]=[
  {code:'60SQ',name:'Quadrato piccolo',width:.6,depth:.6,shape:'square'},
  {code:'75SQ',name:'Quadrato grande',width:.75,depth:.75,shape:'square'},
@@ -36,7 +36,7 @@ export function accessoryPolygon(piece:Piece,kind:'back'|'table',entry?:{code:st
  const a=piece.rotation*Math.PI/180,side=kind==='back'&&piece.backSide===-1?-1:1,t=kind==='table'?tableAttachment(piece,entry).angle:0;return cad.map(([x,z])=>{const u=side*(x*Math.cos(t)-z*Math.sin(t))+offset.x,v=side*(x*Math.sin(t)+z*Math.cos(t))+offset.z;return {x:piece.x+u*Math.cos(a)-v*Math.sin(a),z:piece.z+u*Math.sin(a)+v*Math.cos(a)};});
 }
 export function intersects(a:Piece,b:Piece){const aa=polygon(a),bb=polygon(b);for(const poly of [aa,bb])for(let i=0;i<poly.length;i++){const p=poly[i],q=poly[(i+1)%poly.length],nx=q.z-p.z,nz=p.x-q.x,n=Math.hypot(nx,nz),project=(p:Point)=>(p.x*nx+p.z*nz)/n,A=aa.map(project),B=bb.map(project);if(Math.min(Math.max(...A),Math.max(...B))-Math.max(Math.min(...A),Math.min(...B))<=.005)return false;}return true;}
-export function move(pieces:Piece[],id:string,point:Point){const old=pieces.find(p=>p.id===id);if(!old)return {pieces,error:'Elemento non trovato.'};const item={...old,...point},others=pieces.filter(p=>p.id!==id),candidates:{piece:Piece;distance:number}[]=[];
+export function move(pieces:Piece[],id:string,point:Point,allowFree=false){const old=pieces.find(p=>p.id===id);if(!old)return {pieces,error:'Elemento non trovato.'};const item={...old,...point},others=pieces.filter(p=>p.id!==id),candidates:{piece:Piece;distance:number}[]=[];
  const radius=(p:Piece)=>Math.hypot(PRODUCT[p.code].width,PRODUCT[p.code].depth)/2,nearby=others.filter(p=>Math.hypot(p.x-item.x,p.z-item.z)<=radius(p)+radius(item)+.2);
  const tryCandidate=(dx:number,dz:number)=>{const distance=Math.hypot(dx,dz);if(distance>.12)return;const piece={...item,x:item.x+dx,z:item.z+dz};if(!others.some(p=>intersects(piece,p)))candidates.push({piece,distance});};
  for(const other of nearby){const aRound=PRODUCT[item.code].shape==='round',bRound=PRODUCT[other.code].shape==='round';if(aRound&&bRound){const dx=item.x-other.x,dz=item.z-other.z,d=Math.hypot(dx,dz),target=(PRODUCT[item.code].width+PRODUCT[other.code].width)/2;if(d>.001)tryCandidate(dx*(target/d-1),dz*(target/d-1));}
@@ -45,8 +45,15 @@ export function move(pieces:Piece[],id:string,point:Point){const old=pieces.find
  // Rounded corners and caps can touch at any angle, not just along parallel edges.
  for(const other of nearby){if(PRODUCT[item.code].shape==='round'||PRODUCT[other.code].shape==='round')continue;const a=polygon(item),b=polygon(other);for(const [vertices,edges,sign] of [[a,b,1],[b,a,-1]] as [Point[],Point[],number][]){for(const p of vertices)for(let i=0;i<edges.length;i++){const u=edges[i],v=edges[(i+1)%edges.length],dx=v.x-u.x,dz=v.z-u.z,l=dx*dx+dz*dz;if(l<1e-8)continue;const t=Math.max(0,Math.min(1,((p.x-u.x)*dx+(p.z-u.z)*dz)/l));tryCandidate(sign*(u.x+t*dx-p.x),sign*(u.z+t*dz-p.z));}}}
  const pa=polygon(item);for(const other of nearby){const pb=polygon(other);for(let i=0;i<pa.length;i++){const a=pa[i],b=pa[(i+1)%pa.length],length=Math.hypot(b.x-a.x,b.z-a.z),tx=(b.x-a.x)/length,tz=(b.z-a.z)/length,nx=-tz,nz=tx;for(let j=0;j<pb.length;j++){const c=pb[j],d=pb[(j+1)%pb.length],otherLength=Math.hypot(d.x-c.x,d.z-c.z);if(Math.abs(((d.x-c.x)*tz-(d.z-c.z)*tx)/otherLength)>.015)continue;const distance=(c.x-a.x)*nx+(c.z-a.z)*nz;if(Math.abs(distance)>.12)continue;const a0=a.x*tx+a.z*tz,a1=b.x*tx+b.z*tz,b0=c.x*tx+c.z*tz,b1=d.x*tx+d.z*tz;if(Math.min(Math.max(a0,a1),Math.max(b0,b1))-Math.max(Math.min(a0,a1),Math.min(b0,b1))<.08)continue;const target={...item,x:item.x+distance*nx,z:item.z+distance*nz};if(!others.some(p=>intersects(target,p)))candidates.push({piece:target,distance:Math.abs(distance)});}}}
- const result=candidates.sort((a,b)=>a.distance-b.distance)[0]?.piece??item;if(others.some(p=>intersects(result,p)))return {pieces,error:'I moduli si sovrappongono.'};return {pieces:pieces.map(p=>p.id===id?result:p)};}
-export function add(pieces:Piece[],code:string,point:Point){if(!PRODUCT[code])return {pieces,error:'Modulo non disponibile.'};const item={id:globalThis.crypto.randomUUID(),code,...point,rotation:0};const r=move([...pieces,item],item.id,point);return r.error?{pieces,error:r.error}:r;}
+ let result=candidates.sort((a,b)=>a.distance-b.distance)[0]?.piece??item;
+ if(others.some(p=>intersects(result,p))){
+  if(!allowFree)return {pieces,error:'I moduli si sovrappongono.'};
+  const free=(p:Piece)=>others.every(other=>!intersects(p,other));
+  outer:for(let distance=.06;distance<=3;distance+=.06)for(let i=0;i<16;i++){const angle=i*Math.PI/8,probe={...item,x:item.x+distance*Math.cos(angle),z:item.z+distance*Math.sin(angle)};if(free(probe)){result=probe;break outer;}}
+  if(!free(result))result={...item,x:Math.max(...others.flatMap(o=>polygon(o).map(v=>v.x)))+PRODUCT[item.code].width+.1};
+ }
+ return {pieces:pieces.map(p=>p.id===id?result:p)};}
+export function add(pieces:Piece[],code:string,point:Point,allowFree=false){if(!PRODUCT[code])return {pieces,error:'Modulo non disponibile.'};const item={id:globalThis.crypto.randomUUID(),code,...point,rotation:0};const r=move([...pieces,item],item.id,point,allowFree);return r.error?{pieces,error:r.error}:r;}
 export function rotate(pieces:Piece[],id:string,direction:1|-1=1,degrees:30|45|90=30){const old=pieces.find(p=>p.id===id);if(!old)return {pieces,error:'Elemento non trovato.'};const item={...old,rotation:(old.rotation+degrees*direction+360)%360},others=pieces.filter(p=>p.id!==id),free=(p:Piece)=>!others.some(o=>intersects(p,o));if(free(item))return {pieces:pieces.map(p=>p.id===id?item:p)};
  // Rotating an already-connected module may require a small lateral shift.
  for(let distance=.01;distance<=.4;distance+=.01)for(let i=0;i<24;i++){const angle=i*Math.PI/12,candidate={...item,x:item.x+distance*Math.cos(angle),z:item.z+distance*Math.sin(angle)};if(free(candidate))return {pieces:pieces.map(p=>p.id===id?candidate:p)};}

@@ -20,3 +20,26 @@
 
 @media (pointer:coarse){.catalogRow .card{touch-action:none}}
 @media(min-width:1000px){.finishSection{grid-column:1 / -1;grid-row:3}}
+
+/* Shared configurator layout */
+.header{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;height:68px;padding:0 28px}
+.header>a:nth-child(2){font-size:15px;font-weight:500;justify-self:center}
+.exports{justify-self:end;margin:0}
+.title>span,.orbitHint{display:none}
+.title h1{margin:0;font-size:clamp(34px,3.8vw,52px)}
+.viewControls{background:transparent;padding:0;border:0;bottom:18px;right:18px}
+.history{margin-left:auto;justify-content:flex-end!important;flex-wrap:nowrap}
+@media(max-width:600px){.header{padding:0 16px}.header>a:nth-child(2){font-size:13px}.exports button{padding:5px 10px}.history{gap:4px}}
+
+.stage>.exports{position:absolute;bottom:18px;left:18px;z-index:3;gap:6px}
+.stage>.exports button{height:36px;min-height:36px;font-size:12px;padding:5px 13px;background:#fafaf7}
+.composition{display:flex;flex-direction:column;padding:16px}
+.composition>.sectionHeading{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;min-height:40px}
+.composition>.sectionHeading h2{font-size:20px;white-space:nowrap}
+.planWrap{display:flex;flex-direction:column;flex:1;min-height:0}
+.planWrap .plan{flex:1;min-height:400px}
+.planTools{padding:10px 0}
+.catalog{padding:12px 20px}
+.catalogRow{padding-top:8px}
+@media(min-width:1000px){.composition{height:590px}.stage{height:590px;min-height:590px}}
+@media(max-width:480px){.composition>.sectionHeading{flex-wrap:wrap}.planWrap .plan{min-height:360px}.stage>.exports{left:16px;bottom:16px}}

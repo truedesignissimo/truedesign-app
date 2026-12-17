@@ -7,3 +7,10 @@
 .actions{display:flex;flex-shrink:0;gap:6px}
 .heading,.toolbar{flex-wrap:wrap}
 .toolbar>div{flex-wrap:wrap}
+
+.editor.editor{position:relative;display:flex;flex-direction:column;padding:16px;min-height:0}
+.heading{flex-wrap:nowrap;align-items:center;gap:6px;min-height:40px}
+.heading h2{font-size:20px;white-space:nowrap;margin:0}
+.actions{margin-left:auto;justify-content:flex-end}
+.scroll{flex:1;margin-top:14px;min-height:400px}
+@media(max-width:500px){.heading{flex-wrap:wrap}}

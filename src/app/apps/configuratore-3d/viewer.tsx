@@ -38,7 +38,7 @@ export default forwardRef<ViewerHandle,Props>(function Viewer({config,selection,
   const render=()=>composer.render();
   const room=new RoomEnvironment();const pmrem=new THREE.PMREMGenerator(renderer);
   const environment=pmrem.fromScene(room,.04);scene.environment=environment.texture;scene.environmentIntensity=.48;room.dispose();pmrem.dispose();
-  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;controls.dampingFactor=.09;controls.rotateSpeed=.32;controls.zoomSpeed=.55;controls.panSpeed=.45;controls.maxPolarAngle=Math.PI/2-.025;controls.minDistance=.5;controls.maxDistance=30;
+  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;controls.enablePan=false;controls.dampingFactor=.09;controls.rotateSpeed=.32;controls.zoomSpeed=.55;controls.panSpeed=.45;controls.maxPolarAngle=Math.PI/2-.025;controls.minDistance=.5;controls.maxDistance=30;
   scene.add(new THREE.HemisphereLight('#ffffff','#c2beb5',.18));
   const key=new THREE.DirectionalLight('#ffffff',1.8);key.position.set(-3,8,4);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=7;key.shadow.blurSamples=12;key.shadow.camera.left=-4;key.shadow.camera.right=4;key.shadow.camera.top=4;key.shadow.camera.bottom=-4;key.shadow.normalBias=.0015;key.shadow.bias=-.00004;scene.add(key);scene.add(key.target);
   RectAreaLightUniformsLib.init();const softbox=new THREE.RectAreaLight('#ffffff',1.8,4,3);softbox.position.set(-2,4,4);softbox.lookAt(0,.7,0);scene.add(softbox);
@@ -78,7 +78,7 @@ export default forwardRef<ViewerHandle,Props>(function Viewer({config,selection,
    }else if(!moved){const selection=pickAt(e);if(selection)latest.current.onSelect(selection);}
   };
   function cancelDrag(){if(dragged){dragged=null;controls.enabled=true;}}
-  renderer.domElement.addEventListener('pointerdown',onDown,true);renderer.domElement.addEventListener('pointerup',onUp);renderer.domElement.addEventListener('pointercancel',cancelDrag);renderer.domElement.addEventListener('lostpointercapture',cancelDrag);
+  
   const resize=()=>{const {width,height}=el.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height);composer.setSize(width,height);camera.aspect=width/height;camera.setFocalLength(70);camera.updateProjectionMatrix();if(api.current)api.current.view(activeView);};const observer=new ResizeObserver(resize);observer.observe(el);resize();
   const geometries=new Map<MeshData,THREE.BufferGeometry>();const materials:THREE.Material[]=[];let library:MeshLibrary|null=null;
   const textures=createSurfaceTextures(renderer);
