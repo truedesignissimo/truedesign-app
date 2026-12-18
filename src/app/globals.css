@@ -61,7 +61,7 @@
   --home-app-one: #d9b75f;
   --home-app-two: #c99950;
   --home-app-three: #ae7544;
-  --home-footer: #3a301f;
+  --home-footer: #c8963f;
 }
 
 * {
@@ -3057,11 +3057,11 @@ input[type="checkbox"] {
   justify-content: space-between;
   padding: 48px clamp(28px, 7vw, 110px);
   background: var(--home-footer);
-  color: #fbf1d9;
+  color: #302515;
 }
 
 .home-footer .brand-logo {
-  filter: brightness(0) invert(1);
+  filter: brightness(0);
 }
 
 .home-footer .brand-context {
@@ -3071,7 +3071,7 @@ input[type="checkbox"] {
 
 .home-footer p {
   margin: 0;
-  color: #d7c59b;
+  color: #302515;
   font-size: 0.74rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;

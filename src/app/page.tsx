@@ -65,7 +65,7 @@ export default async function Home() {
         </div>
       </section>}
       <footer className="home-footer">
-        <Brand />
+        <Brand context="" />
         <p>Extraordinary. Everyday.</p>
       </footer>
     </main>

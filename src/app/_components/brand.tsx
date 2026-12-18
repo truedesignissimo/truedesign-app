@@ -6,7 +6,7 @@ export default function Brand({ context = "workspace" }: { context?: string }) {
         src="/Assets/Logo%20True.png"
         alt="True Design"
       />
-      <span className="brand-context">{context}</span>
+      {context && <span className="brand-context">{context}</span>}
     </a>
   );
 }

@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/supabase-admin";
 import Brand from "../_components/brand";
 import SignOutButton from "./sign-out-button";
-import AppLink from "./app-link";
+import AppDock from "./app-dock";
 import { firstName } from "@/lib/person-name";
 
 export default async function DashboardPage() {
@@ -94,7 +94,7 @@ export default async function DashboardPage() {
     <main className="page-shell">
       <div className="container">
         <header className="site-header dashboard-header">
-          <Brand />
+          <Brand context="" />
           <div className="header-actions">
             {profile?.is_admin && (
               <>
@@ -116,9 +116,7 @@ export default async function DashboardPage() {
                 Ciao, {displayFirstName}.
               </h1>
               <p className="lead">
-                {profile?.is_admin
-                  ? "Tutto quello che ti serve, pronto da aprire."
-                  : "Qui trovi esclusivamente gli strumenti che ti sono stati assegnati."}
+                Queste sono le tue app.
               </p>
               {profile?.is_admin && <p className="account-email">{user.email}</p>}
             </div>
@@ -127,8 +125,8 @@ export default async function DashboardPage() {
             </div>
           </div>
 
-          <div className="app-grid">
-            {apps.length === 0 && (
+          {apps.length === 0 ? (
+            <div className="app-grid">
               <div className="empty-state">
                 <h2>Nessuna app assegnata</h2>
                 <p className="muted">Quando l’amministratore assegnerà uno strumento al tuo profilo, comparirà qui.</p>
@@ -138,11 +136,8 @@ export default async function DashboardPage() {
                   </div>
                 )}
               </div>
-            )}
-            {apps.map((app: any) => (
-              <AppLink key={app.id} name={app.name} url={app.url} />
-            ))}
-          </div>
+            </div>
+          ) : <AppDock apps={apps} />}
         </section>
       </div>
     </main>
