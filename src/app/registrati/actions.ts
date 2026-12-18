@@ -22,7 +22,7 @@ async function notifyRegistrationRequest(userId: string, identity: RegistrationI
 
   const ownerEmail = process.env.APPROVAL_NOTIFICATION_EMAIL || DEFAULT_OWNER_EMAIL;
   const siteUrl = getSiteUrl();
-  await sendResendEmail(buildAdminApprovalEmail({
+  const messageId = await sendResendEmail(buildAdminApprovalEmail({
     recipient: ownerEmail,
     fullName: identity.fullName,
     email: identity.email,
@@ -31,6 +31,7 @@ async function notifyRegistrationRequest(userId: string, identity: RegistrationI
     apiKey,
     from: process.env.REGISTRATION_FROM_EMAIL || "True Design <accesso@truedesign.app>",
   });
+  console.info("[registration] owner_notification_accepted", { messageId });
 }
 
 export async function registerPendingUser(input: {

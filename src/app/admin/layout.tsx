@@ -78,7 +78,7 @@ export default async function AdminLayout({
               <a
                 key={item.href}
                 href={item.href}
-                className={`btn btn-secondary${"emphasis" in item && item.emphasis ? " admin-nav-highlight" : ""}`}
+                className="btn btn-secondary"
               >
                 {item.label}
               </a>

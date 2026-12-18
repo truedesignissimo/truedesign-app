@@ -6,6 +6,5 @@ export const ADMIN_NAV_ITEMS = [
   {
     href: "/admin/apps/true-sondaggio-iconici",
     label: "Risultati sondaggio",
-    emphasis: true,
   },
 ] as const;

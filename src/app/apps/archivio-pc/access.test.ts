@@ -1,7 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import { checkArchiveAccess, authenticateArchive } from './access';
+import { checkArchiveAccess, authenticateArchive, canUsePersonalArchive } from './access';
 
 describe('archive access', () => {
+  it('allows only approved assigned users or approved administrators to skip the shared password', () => {
+    const profile = { approval_status: 'approved', is_admin: false };
+    const active = { is_active: true };
+    expect(canUsePersonalArchive(profile, active, true)).toBe(true);
+    expect(canUsePersonalArchive(profile, active, false)).toBe(false);
+    expect(canUsePersonalArchive({ ...profile, is_admin: true }, active, false)).toBe(true);
+    expect(canUsePersonalArchive({ ...profile, approval_status: 'pending', is_admin: true }, active, true)).toBe(false);
+    expect(canUsePersonalArchive(profile, { is_active: false }, true)).toBe(false);
+    expect(canUsePersonalArchive(null, active, true)).toBe(false);
+  });
   it('fails closed without configuration or a token', async () => {
     const getUser = vi.fn();
     expect(await checkArchiveAccess('', undefined, getUser)).toBe(false);

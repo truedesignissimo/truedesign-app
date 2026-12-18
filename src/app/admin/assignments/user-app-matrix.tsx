@@ -303,7 +303,7 @@ export default function UserAppMatrix({
 
   function handleDelete(user: User) {
     const label = user.full_name || user.email || "questo utente";
-    if (!confirm(`Eliminare definitivamente ${label}? L’utente non potrà più accedere al workspace.`)) return;
+    if (!confirm(`Eliminare definitivamente ${label}? Perderà l’accesso e le assegnazioni attuali, ma potrà iscriversi nuovamente con la stessa email.`)) return;
 
     setNotice(null);
     startTransition(async () => {
@@ -311,7 +311,7 @@ export default function UserAppMatrix({
         await deleteUser(user.id);
         setLocalUsers((current) => current.filter((item) => item.id !== user.id));
         setLocalUserApps((current) => current.filter((item) => item.user_id !== user.id));
-        setNotice({ type: "success", message: `${label} è stato eliminato.` });
+        setNotice({ type: "success", message: `${label} è stato eliminato. Potrà iscriversi nuovamente con la stessa email.` });
       } catch (error) {
         setNotice({ type: "error", message: error instanceof Error ? error.message : "Eliminazione non riuscita." });
       }

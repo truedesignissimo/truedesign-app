@@ -362,6 +362,9 @@ export async function sendPasswordReset(email: string) {
 
 export async function deleteUser(userId: string) {
   const currentUser = await assertIsAdmin();
+  if (process.env.PC_ARCHIVE_AUTH_USER_ID && userId === process.env.PC_ARCHIVE_AUTH_USER_ID) {
+    throw new Error("Questo account tecnico protegge Archivio PC. Non eliminarlo finché il sistema di accesso non è stato sostituito.");
+  }
   if (currentUser.id === userId) {
     throw new Error("Non puoi eliminare il tuo account mentre lo stai utilizzando.");
   }

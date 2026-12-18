@@ -16,3 +16,10 @@ export async function authenticateArchive(
     return result?.userId === accountId && result.token ? result.token : null;
   } catch { return null; }
 }
+export function canUsePersonalArchive(
+  profile: { approval_status: string; is_admin: boolean } | null,
+  app: { is_active: boolean } | null,
+  assigned: boolean,
+): boolean {
+  return Boolean(app?.is_active && profile?.approval_status === 'approved' && (profile.is_admin || assigned));
+}

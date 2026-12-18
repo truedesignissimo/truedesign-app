@@ -6,7 +6,6 @@ describe("ADMIN_NAV_ITEMS", () => {
     expect(ADMIN_NAV_ITEMS).toContainEqual({
       href: "/admin/apps/true-sondaggio-iconici",
       label: "Risultati sondaggio",
-      emphasis: true,
     });
   });
 

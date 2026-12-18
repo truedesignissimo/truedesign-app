@@ -52,7 +52,10 @@ export async function submitRegistrationRequest(
 
   try {
     await gateway.notifyOwner(userId, identity);
-  } catch {
+  } catch (error) {
+    // Keep diagnostics free of addresses, approval links and credentials.
+    const status = error instanceof Error ? error.message.match(/HTTP (\d{3})/)?.[1] : undefined;
+    console.error("[registration] owner_notification_error", { httpStatus: status ?? "unknown" });
     return { status: "notification-failed", userId };
   }
 

@@ -27,7 +27,9 @@ export default async function AssignmentsPage() {
   if (usersError) throw new Error(usersError.message);
 
   const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
-  const users = (usersData?.users ?? []).map((user) => {
+  const users = (usersData?.users ?? []).filter((user) =>
+    user.id !== process.env.PC_ARCHIVE_AUTH_USER_ID
+  ).map((user) => {
     const profile = profileById.get(user.id);
     return {
       id: user.id,
