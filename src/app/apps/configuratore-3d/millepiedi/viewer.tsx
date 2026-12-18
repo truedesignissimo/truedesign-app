@@ -5,7 +5,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {meshGeometry,type MeshLibrary,type MeshData} from '../render-assets';
 import {PRODUCT} from './catalog';
-import {worldPose,type Piece} from './domain';
+import {worldPose,mountingHeight,type Piece} from './domain';
 import styles from './millepiedi.module.css';
 import {geometryBounds} from './scene-bounds';
 import {supportPlacements} from './support-layout';
@@ -55,7 +55,7 @@ export default forwardRef<ViewerHandle,Props>(function Viewer({pieces,selected,f
   }
   function update(){if(!library)return;clear();const c=latest.current;
    const supports=supportPlacements(c.pieces);
-   for(const p of c.pieces){const pose=worldPose(p,c.pieces),root=new THREE.Group();root.position.set(pose.x,0,pose.z);root.rotation.y=-THREE.MathUtils.degToRad(pose.rotation);group.add(root);
+   for(const p of c.pieces){const pose=worldPose(p,c.pieces),root=new THREE.Group();root.position.set(pose.x,mountingHeight(p,c.pieces),pose.z);root.rotation.y=-THREE.MathUtils.degToRad(pose.rotation);group.add(root);
     const slots=c.pieces.filter(a=>a.hostId===p.id&&PRODUCT[a.code].kind==='insert').map(a=>a.slot??0);
     for(const [partIndex,data] of (library[p.code]??[]).entries()){if(supports.hidden[p.id]?.includes(partIndex))continue;let geometry:THREE.BufferGeometry;if(data.role==='seat'&&slots.length){let masks=cuts.get(data);if(!masks){masks=new Map();cuts.set(data,masks);}const mask=[...slots].sort((a,b)=>a-b).join(',');let clipped=masks.get(mask);if(!clipped){clipped=upholstery(data,PRODUCT[p.code].width,slots);masks.set(mask,clipped);}geometry=clipped;}else{let cached=cache.get(data);if(!cached){cached=meshGeometry(data);cache.set(data,cached);}geometry=cached;}
      const mesh=new THREE.Mesh(geometry,materialFor(data.role,p));mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.id=p.id;root.add(mesh);

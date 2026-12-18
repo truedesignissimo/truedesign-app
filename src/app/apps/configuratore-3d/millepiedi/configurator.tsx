@@ -56,7 +56,7 @@ export default function Configurator(){
  function undo(){const p=history.current.past.pop();if(!p)return;history.current.future.push(pieces);setPieces(p);setRevision(n=>n+1);setMessage('Ultima modifica annullata.');}
  function redo(){const p=history.current.future.pop();if(!p)return;history.current.past.push(pieces);setPieces(p);setRevision(n=>n+1);setMessage('Modifica ripristinata.');}
  function positionControl(p:Piece){if(PRODUCT[p.code].kind!=='insert')return <button onClick={()=>apply(rotatePiece(pieces,p.id))}>{p.hostId?'Cambia lato':'Ruota 90°'}</button>;const host=pieces.find(h=>h.id===p.hostId)!;return <label>Posto<select aria-label="Posto del tavolino centrale" value={p.slot??0} onChange={e=>apply(changeSlot(pieces,p.id,Number(e.target.value)))}>{Array.from({length:Math.round(PRODUCT[host.code].width/.6)},(_,i)=><option key={i} value={i}>{i+1}</option>)}</select></label>;}
- const categories:{id:string;label:string;kinds:Kind[]}[]=[{id:'seat',label:'Sedute',kinds:['seat']},{id:'back',label:'Schienali',kinds:['back']},{id:'tables',label:'Tavolini',kinds:['insert','side-table','table']}];
+ const categories:{id:string;label:string;kinds:Kind[]}[]=[{id:'seat',label:'Sedute',kinds:['seat']},{id:'back',label:'Schienali',kinds:['back']},{id:'tables',label:'Tavolini',kinds:['front-table','insert','side-table','table']}];
  function changeFinish(group:string,value:string,all:boolean){
   const key=group as keyof SoftFinishes;
   if(!pieces.length){updateFinishes({...finishes,[key]:value});return;}

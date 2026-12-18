@@ -49,24 +49,23 @@ export default function ProfessionalFinishes({groups,hasSelection,onChange}:{gro
  const group=groups.find(g=>g.id===active)??groups[0];
  const all=!single||!hasSelection||group.selectedValue===undefined;
  const value=all?group.value:group.selectedValue??null;
- const swatches=all?group.swatches:group.selectedSwatches??group.swatches;
- const current=swatches.find(s=>s.value.toLowerCase()===value?.toLowerCase());
+ const available=all?group.swatches:group.selectedSwatches??group.swatches;
+ const current=available.find(s=>s.value.toLowerCase()===value?.toLowerCase());
  const color=current?.hex??(value?.startsWith('#')?value:value==='oak'?'#c9aa83':value==='ash'?'#e6d5b9':value?colorHex(value):'#8a9977');
- const label=current?.name??(value?value.startsWith('#')?value:colorLabel(value):'Finiture diverse');
+ const swatches=value&&!current?[...available,{value,name:value.startsWith('#')?`Personalizzato ${value.toUpperCase()}`:colorLabel(value),hex:color}]:available;
  const visible=swatches.filter(s=>s.name.toLowerCase().includes(search.trim().toLowerCase())||s.value.toLowerCase().includes(search.trim().toLowerCase()));
  return <section className={styles.section} aria-label="Finiture professionali">
   <header className={styles.heading}>
-   <h2>Finiture</h2>
-   <div className={styles.scope} role="group" aria-label="Applica finitura"><button type="button" aria-pressed={all} onClick={()=>setSingle(false)}>Composizione</button><button type="button" aria-pressed={!all} disabled={!hasSelection||group.selectedValue===undefined} onClick={()=>setSingle(true)}>Modulo selezionato</button></div>
+   <div className={styles.headingLeft}>
+    <h2>Finiture</h2>
+    <div className={styles.tabs} role="group" aria-label="Materiali">{groups.map(g=><button type="button" key={g.id} aria-pressed={group.id===g.id} onClick={()=>{setActive(g.id);setSearch('');}}>{g.label}</button>)}</div>
+   </div>
+   <div className={styles.headerControls}>
+    <div className={styles.scope} role="group" aria-label="Applica finitura"><button type="button" aria-pressed={all} onClick={()=>setSingle(false)}>Composizione</button><button type="button" aria-pressed={!all} disabled={!hasSelection||group.selectedValue===undefined} onClick={()=>setSingle(true)}>Modulo selezionato</button></div>
+    <label className={styles.search}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input placeholder="Cerca codice o colore" aria-label="Cerca finitura" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+    {group.custom&&<button className={styles.custom} type="button" onClick={()=>setPicker(true)}>Colore personalizzato</button>}
+   </div>
   </header>
-  <div className={styles.bar}>
-   <div className={styles.tabs} role="group" aria-label="Materiali">{groups.map(g=><button type="button" key={g.id} aria-pressed={group.id===g.id} onClick={()=>{setActive(g.id);setSearch('');}}>{g.label}</button>)}</div>
-   <label className={styles.search}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input placeholder="Cerca codice o colore" aria-label="Cerca finitura" value={search} onChange={e=>setSearch(e.target.value)}/></label>
-  </div>
-  <div className={styles.current}>
-   <div className={styles.finish}><i style={{background:color}}/><div><strong>{label}</strong>{group.id==='fabric'&&current&&<small>Camira ERA · Cat. S</small>}</div></div>
-   {group.custom&&<button className={styles.custom} type="button" onClick={()=>setPicker(true)}>Colore personalizzato</button>}
-  </div>
   <div className={styles.palette}>{visible.map(s=><button type="button" key={s.name} aria-label={s.name} title={s.name} aria-pressed={s.value.toLowerCase()===value?.toLowerCase()} onClick={()=>onChange(group.id,s.value,all)}><span className={styles.chip} style={{background:s.hex}}/><span className={styles.swatchName}>{s.name.replace('Camira ERA ','').replace('RAL ','')}</span></button>)}</div>
   {!visible.length&&<p className={styles.empty}>Nessun campione corrisponde alla ricerca.</p>}
   {group.custom&&<ColorPicker value={color} open={picker} matchRal={group.custom==='ral'} onCancel={()=>setPicker(false)} onConfirm={hex=>{onChange(group.id,group.custom==='ral'?nearestRal(hex):hex,all);setPicker(false);}}/>}

@@ -1,6 +1,7 @@
 import {PRODUCT,isAttachment,type Product} from './catalog';
 import outlines from './data/footprints.json';
 import {examples} from './examples';
+import {tableMount} from './table-mount';
 export type Point=[number,number];
 export type Pose={x:number;z:number;rotation:number};
 export type Piece=Pose&{id:string;code:string;fabric?:string;wood?:string;metal?:string;hostId?:string;side?:1|-1;slot?:number};
@@ -14,10 +15,14 @@ export function worldPose(piece:Piece,pieces:Piece[]):Pose{
  const product=PRODUCT[piece.code],hp=PRODUCT[host.code];let local:Point=[0,0],angle=0;
  if(product.kind==='back')angle=piece.side===-1?180:0;
  if(product.kind==='arm')local=[(piece.side??1)*(hp.width/2-.08),0];
- if(product.kind==='front-table'){local=[(piece.side??1)*hp.width/2,.3];angle=90;}
+ const mount=tableMount(piece,host);
+ if(mount){local=mount.local;angle=mount.angle;}
  if(product.kind==='insert')local=[-hp.width/2+.3+(piece.slot??0)*.6,0];
- if(product.kind==='side-table'){local=[(piece.side??1)*hp.width/2,0];angle=piece.side===-1?180:0;}
  const [x,z]=transform(local,host);return {x,z,rotation:host.rotation+angle};
+}
+export function mountingHeight(piece:Piece,pieces:Piece[]):number{
+ const host=piece.hostId&&pieces.find(p=>p.id===piece.hostId);
+ return host?tableMount(piece,host)?.height??0:0;
 }
 export function localOutline(product:Product):Point[]{
  const w=product.width/2,d=product.depth/2;
@@ -167,11 +172,11 @@ export function addPiece(pieces:Piece[],code:string,point:{x:number;z:number},id
   const hosts=compatibleHosts(pieces,code);const host=hostId?hosts.find(h=>h.id===hostId):hosts.sort((a,b)=>Math.hypot(a.x-point.x,a.z-point.z)-Math.hypot(b.x-point.x,b.z-point.z))[0];
   if(!host)return {pieces,error:'Seleziona prima una seduta compatibile: schienale e seduta devono avere la stessa lunghezza.'};
   const kind=product.kind,existing=pieces.filter(p=>p.hostId===host.id&&PRODUCT[p.code].kind===kind),hp=PRODUCT[host.code];
-  if(kind==='side-table'&&existing.length>=2)return {pieces,error:'I due lati della seduta hanno già un tavolino.'};
+  if((kind==='side-table'||kind==='front-table')&&existing.length>=2)return {pieces,error:'I due lati della seduta hanno già un tavolino.'};
   const slot=kind==='insert'?Array.from({length:Math.round(hp.width/.6)},(_,i)=>i).find(i=>!existing.some(p=>p.slot===i)):undefined;
   if(kind==='insert'&&slot===undefined)return {pieces,error:'Tutti i posti della seduta hanno già un tavolino centrale.'};
   for(const side of [1,-1] as const){
-   if(kind==='side-table'&&existing.some(p=>(p.side??1)===side))continue;
+   if((kind==='side-table'||kind==='front-table')&&existing.some(p=>(p.side??1)===side))continue;
    const piece:Piece={id,code,x:0,z:0,rotation:0,hostId:host.id,side,slot};
    const next=[...pieces,piece];
    if(!collision(next,id))return {pieces:next};
@@ -210,7 +215,7 @@ export function changeSlot(pieces:Piece[],id:string,slot:number):Result{
  return {pieces:next};
 }
 export function rotatePiece(pieces:Piece[],id:string,direction:1|-1=1):Result{const p=pieces.find(p=>p.id===id);if(!p)return {pieces,error:'Elemento non trovato.'};if(p.hostId){if(PRODUCT[p.code].kind==='insert')return {pieces,error:'Il tavolino centrale segue il posto selezionato.'};const side=p.side===-1?1:-1;if(pieces.some(a=>a.id!==id&&a.hostId===p.hostId&&PRODUCT[a.code].kind===PRODUCT[p.code].kind&&(a.side??1)===side))return {pieces,error:'Questo lato è già occupato.'};const next=pieces.map(a=>a.id===id?{...a,side:side as 1|-1}:a);if(collision(next,id))return {pieces,error:'Lo spazio su questo lato è occupato.'};return {pieces:next};}return movePiece(pieces,id,{...p,rotation:p.rotation+90*direction},{snap:false});}
-export function bounds(pieces:Piece[]){const points=pieces.flatMap(p=>footprint(p,pieces));if(!points.length)return {minX:-1,maxX:1,minZ:-1,maxZ:1,width:2,depth:2,height:0};const minX=Math.min(...points.map(p=>p[0])),maxX=Math.max(...points.map(p=>p[0])),minZ=Math.min(...points.map(p=>p[1])),maxZ=Math.max(...points.map(p=>p[1]));return {minX,maxX,minZ,maxZ,width:maxX-minX,depth:maxZ-minZ,height:Math.max(...pieces.map(p=>CAD_OUTLINES[p.code].yMax))};}
+export function bounds(pieces:Piece[]){const points=pieces.flatMap(p=>footprint(p,pieces));if(!points.length)return {minX:-1,maxX:1,minZ:-1,maxZ:1,width:2,depth:2,height:0};const minX=Math.min(...points.map(p=>p[0])),maxX=Math.max(...points.map(p=>p[0])),minZ=Math.min(...points.map(p=>p[1])),maxZ=Math.max(...points.map(p=>p[1]));return {minX,maxX,minZ,maxZ,width:maxX-minX,depth:maxZ-minZ,height:Math.max(...pieces.map(p=>CAD_OUTLINES[p.code].yMax+mountingHeight(p,pieces)))};}
 export function initialPieces():Piece[]{return examples[0].pieces.map(p=>({...p}));}
 export function readSaved(value:unknown):Piece[]|null{
  if(!Array.isArray(value)||value.length>60)return null;
@@ -230,7 +235,7 @@ export function readSaved(value:unknown):Piece[]|null{
   const siblings=others.filter(other=>other.hostId===p.hostId&&PRODUCT[other.code].kind===product.kind);
   if(product.kind==='insert'){
    if(p.slot===undefined||!Number.isInteger(p.slot)||p.slot<0||p.slot>=Math.round(PRODUCT[host.code].width/.6)||siblings.some(s=>s.slot===p.slot))return null;
-  }else if(p.slot!==undefined||product.kind==='side-table'&&siblings.some(s=>(s.side??1)===(p.side??1)))return null;
+  }else if(p.slot!==undefined||(product.kind==='side-table'||product.kind==='front-table')&&siblings.some(s=>(s.side??1)===(p.side??1)))return null;
  }
  if(pieces.some(p=>!p.hostId&&collision(pieces,p.id)))return null;
  return pieces;

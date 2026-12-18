@@ -137,14 +137,22 @@ describe('Geometria dei fissaggi',()=>{
   expect(mount.z).toBeCloseTo(.065);
  });
  it('impedisce il cambio lato se porterebbe un tavolino sopra un altro',()=>{
-  const a=seat('a','2000'),b=seat('b','2000',1.8);
+  const a=seat('a','2000'),b=seat('b','2000',1.65);
   const first=addPiece([a,b],'TL4R',a,'tabA','a').pieces;
   const second=addPiece(first,'TL4R',b,'tabB','b').pieces;
   expect(rotatePiece(second,'tabB').error).toBeTruthy();
  });
+ it('monta due tavolini frontali su lati distinti della trave',()=>{
+  const base=seat('s','3000');
+  const first=addPiece([base],'TF0R',base,'one','s').pieces;
+  const second=addPiece(first,'TF0R',base,'two','s');
+  expect(second.error).toBeUndefined();
+  expect(second.pieces.map(p=>p.side)).toEqual([undefined,1,-1]);
+  expect(addPiece(second.pieces,'TF0R',base,'three','s').error).toBeTruthy();
+ });
  it('usa la quota CAD installata per le misure e conserva un salvataggio valido',()=>{
   const a=seat('a','2000'),p=addPiece([a],'TL4R',a,'t','a').pieces;
-  expect(bounds(p).height).toBeCloseTo(.50406,4);
+  expect(bounds(p).height).toBeCloseTo(.52912,4);
   expect(readSaved(JSON.parse(JSON.stringify(p)))).toEqual(p);
  });
 });
