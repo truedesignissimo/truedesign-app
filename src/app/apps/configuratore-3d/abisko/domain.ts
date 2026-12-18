@@ -2,7 +2,7 @@ import footprints from './footprints.json';
 import supportData from './supports.json';
 
 export type Point={x:number;z:number};
-export type Piece=Point&{id:string;code:string;rotation:number;hostId?:string;foot?:number;fabric?:string;wood?:string};
+export type Piece=Point&{id:string;code:string;rotation:number;hostId?:string;foot?:number;fabric?:string;wood?:string;metal?:string};
 export const CATALOG=[
  {code:'1000',name:'Poltrona indipendente'},{code:'2000',name:'Divano indipendente 2 posti'},{code:'3000',name:'Divano indipendente 3 posti'},
  {code:'3P00',name:'Panca'},{code:'5P0R',name:'Pouf'},

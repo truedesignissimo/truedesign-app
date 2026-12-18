@@ -5,8 +5,8 @@ import {nearestRal} from './color-tools';
 import styles from './color-picker.module.css';
 function fromHex(hex:string){const [r,g,b]=hex.slice(1).match(/../g)!.map(c=>parseInt(c,16)/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;let hue=0;if(d)hue=max===r?((g-b)/d)%6:max===g?(b-r)/d+2:(r-g)/d+4;return {h:(hue*60+360)%360,s:max?d/max:0,v:max};}
 function toHex(h:number,s:number,v:number){const c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c;const rgb=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return '#'+rgb.map(n=>Math.round((n+m)*255).toString(16).padStart(2,'0')).join('');}
-type Props={value:string;open:boolean;onCancel:()=>void;onConfirm:(hex:string)=>void};
-export default function ColorPicker({value,open,onCancel,onConfirm}:Props){
+type Props={value:string;open:boolean;matchRal?:boolean;onCancel:()=>void;onConfirm:(hex:string)=>void};
+export default function ColorPicker({value,open,matchRal=true,onCancel,onConfirm}:Props){
  const dialog=useRef<HTMLDialogElement>(null),id=useId(),[hsv,setHSV]=useState(()=>fromHex(value)),[text,setText]=useState(value);
  const hex=toHex(hsv.h,hsv.s,hsv.v),ral=nearestRal(hex);
  useEffect(()=>{if(open){setHSV(fromHex(value));setText(value);dialog.current?.showModal();}else if(dialog.current?.open)dialog.current.close();},[open,value]);
@@ -21,7 +21,7 @@ export default function ColorPicker({value,open,onCancel,onConfirm}:Props){
   <p id={`${id}-help`} className={styles.help}>Trascina nello spettro oppure usa le frecce.</p>
   <label className={styles.hue}>Tonalità<input type="range" min="0" max="359" value={Math.round(hsv.h)} aria-label="Tonalità colore" onChange={e=>update({...hsv,h:Number(e.target.value)})}/></label>
   <label className={styles.hex}>HEX<input value={text} aria-label="Codice colore HEX" spellCheck={false} maxLength={7} aria-invalid={!valid} onChange={e=>{setText(e.target.value);if(/^#[\da-f]{6}$/i.test(e.target.value))setHSV(fromHex(e.target.value));}}/></label>
-  <div className={styles.match}><i style={{background:hex}}/><span>RAL più vicino<strong>{colorLabel(ral)}</strong></span><i style={{background:colorHex(ral)}}/></div>
+  {matchRal&&<div className={styles.match}><i style={{background:hex}}/><span>RAL più vicino<strong>{colorLabel(ral)}</strong></span><i style={{background:colorHex(ral)}}/></div>}
   <footer><button onClick={onCancel}>Annulla</button><button className={styles.confirm} disabled={!valid} onClick={()=>{onConfirm(hex);}}>OK</button></footer>
  </dialog>;
 }

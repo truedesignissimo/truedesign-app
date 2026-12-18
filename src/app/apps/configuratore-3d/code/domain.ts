@@ -2,7 +2,7 @@ import {examplePieces} from './examples';
 import anchors from './anchors.json';
 export type Shape='square'|'rectangle'|'triangle'|'round';
 export type Product={code:string;name:string;width:number;depth:number;shape:Shape};
-export type Piece={id:string;code:string;x:number;z:number;rotation:number;fabric?:string;wood?:string;back?:string;backSide?:1|-1;table?:string;tables?:{code:string;foot:number}[]};
+export type Piece={id:string;code:string;x:number;z:number;rotation:number;fabric?:string;wood?:string;metal?:string;back?:string;backSide?:1|-1;table?:string;tables?:{code:string;foot:number}[]};
 export const CATALOG:Product[]=[
  {code:'60SQ',name:'Quadrato piccolo',width:.6,depth:.6,shape:'square'},
  {code:'75SQ',name:'Quadrato grande',width:.75,depth:.75,shape:'square'},

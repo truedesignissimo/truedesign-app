@@ -3,7 +3,7 @@ import outlines from './data/footprints.json';
 import {examples} from './examples';
 export type Point=[number,number];
 export type Pose={x:number;z:number;rotation:number};
-export type Piece=Pose&{id:string;code:string;fabric?:string;wood?:string;hostId?:string;side?:1|-1;slot?:number};
+export type Piece=Pose&{id:string;code:string;fabric?:string;wood?:string;metal?:string;hostId?:string;side?:1|-1;slot?:number};
 export type Result={pieces:Piece[];error?:string;snapped?:boolean};
 const radians=(n:number)=>n*Math.PI/180;
 // Rotation follows the SVG plan: clockwise on screen, around the vertical axis.

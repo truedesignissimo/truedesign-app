@@ -13,3 +13,16 @@
 @media(min-width:901px){.stage{height:590px}.planSection{height:590px}}
 @media(max-width:900px){.planSection>.plan{height:460px;flex:auto}}
 @media(max-width:500px){.planSection>div:first-child{flex-wrap:wrap}.planSection>.plan{height:380px;min-height:0}}
+
+/* SVG marker has an explicit local focus state and no browser tap halo. */
+.plan .tableAnchor{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
+.plan .tableAnchor:focus{outline:none}
+.plan .tableAnchor:focus-visible .anchorDot{stroke:#31472c;stroke-width:.025}
+.plan .tableAnchor:hover .anchorDot{fill:#fff0c8}
+
+@media(min-width:1000px){
+ .codeCatalog .catalogItems{gap:8px}
+ .codeCatalog .catalogItems>button{flex:1 1 0;min-width:85px;width:auto;padding:8px 4px}
+ .codeCatalog .catalogItems>button>div{width:100%;height:84px}
+}
+.plan{-webkit-tap-highlight-color:transparent}
